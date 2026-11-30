@@ -6,6 +6,7 @@ case "${1:-introduction}" in
     introduction) lecture=introduction ;;
     ownership) lecture=lecture-01-ownership-borrowing ;;
     enums) lecture=lecture-02-enums-patterns-errors ;;
-    *) printf '%s\n' 'Usage: ./build.sh [introduction|ownership|enums]' >&2; exit 2 ;;
+    traits) lecture=lecture-03-traits-generics-iterators ;;
+    *) printf '%s\n' 'Usage: ./build.sh [introduction|ownership|enums|traits]' >&2; exit 2 ;;
 esac
 exec sh "$ROOT/materials/2026/basic/$lecture/build.sh"
