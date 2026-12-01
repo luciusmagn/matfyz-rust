@@ -19,6 +19,7 @@ In `larger`, we compare the inputs by reference and return one input by value. `
 ## Dispatch
 
 - [Rust Reference: argument- and return-position `impl Trait`](https://doc.rust-lang.org/1.88.0/reference/types/impl-trait.html)
+- [Rust RFC 1951: universal and existential `impl Trait`](https://rust-lang.github.io/rfcs/1951-expand-impl-trait.html#universals-any-versus-existentials-some)
 - [Rust Reference: trait objects](https://doc.rust-lang.org/1.88.0/reference/types/trait-object.html)
 - [Rust Reference: dyn compatibility](https://doc.rust-lang.org/1.88.0/reference/items/traits.html#dyn-compatibility)
 

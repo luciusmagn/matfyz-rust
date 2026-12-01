@@ -69,20 +69,6 @@ T larger(T a, T b) {
 - In Rust, the type must implement `Ord`. Having methods with the right signatures is not enough.
 - We implement a trait with an `impl Trait for Type` block.
 
-## Type parameter identity
-
-```{.rust .runnable data-error="E0308"}
-fn pair<T>(left: T, right: T) -> (T, T) {
-    (left, right)
-}
-fn main() {
-    let _ = pair(1_u8, 2_u16);
-}
-```
-
-- Both arguments must have the same type because both use `T`.
-- We need two parameters, such as `T` and `U`, for independent types.
-
 ## Generic structs and implementations
 
 ```{.rust .runnable data-output="(true, 2)"}
@@ -111,7 +97,8 @@ where
 fn main() { describe(&7); }
 ```
 
-- The `where` clause lists the bounds. The `+` requires both traits.
+- The `where` clause describes trait bounds required by the function.
+- We can combine trait requirements via `+`.
 
 ## Trait definitions
 
@@ -124,9 +111,9 @@ trait Named {
 }
 ```
 
-- We declare required methods without a body.
-- Default methods can call other methods of the trait.
-- `Self` is the implementing type. `self` is the receiver value.
+- Required methods don't have a body.
+- Default methods can call other methods of the trait (or supertraits).
+- `Self` is the type that implements the trait, `self` is the instance
 
 ## Trait implementations
 
@@ -144,21 +131,6 @@ fn main() {
 
 - We use `impl Trait for Type` to implement a trait.
 
-## Default methods
-
-```{.rust .runnable data-output="true"}
-trait Named {
-    fn name(&self) -> &str;
-    fn is_anonymous(&self) -> bool {
-        self.name().is_empty()
-    }
-}
-impl Named for String {
-    fn name(&self) -> &str { self }
-}
-fn main() { println!("{}", String::new().is_anonymous()); }
-```
-
 ## Derived implementations
 
 ```{.rust .runnable data-output="true Point { x: 3, y: 4 }"}
@@ -171,21 +143,16 @@ fn main() {
 }
 ```
 
-- The compiler derives these implementations from the fields.
 - To derive `Copy`, all fields must implement `Copy`.
+- We can define our own derive macros.
 
-## Standard trait contracts
-
-- Use `Display` for user-facing text and `Debug` for diagnostics.
-- `PartialOrd` allows incomparable values. `Ord` requires a total order.
-- `Eq` requires reflexive equality. A NaN is unequal to itself.
-- Implementers must uphold these laws. The compiler checks the types.
-
-## Coherence
+## Trait Coherence
 
 - Two implementations cannot apply to the same trait and type.
 - We can implement a local trait for a foreign type, such as `String`.
 - We can also implement a foreign trait for a local type.
+- As I said, we cannot implement foreign traits to foreign types
+  - This is called an orphan instance (look up orphaning rules if curious)
 
 ## Newtypes and formatting {#newtype-display data-preview="true"}
 
@@ -249,18 +216,19 @@ fn main() {
 }
 ```
 
-- In a parameter, `impl Trait` is an anonymous type parameter.
-- We can use a named parameter such as `T` to require two arguments of the same type.
+- The caller picks any type that implements `Display`.
+- This is universal: `show` must work for all such types.
 
-## Impl Trait in return position
+## Existential return types {#impl-trait-in-return-position data-preview="true"}
 
 ```{.rust .runnable data-output="7"}
 fn value() -> impl std::fmt::Display { 7_u32 }
 fn main() { println!("{}", value()); }
 ```
 
-- We choose the concrete return type in the function body.
-- Callers can use `Display` methods. They cannot use the result as a `u32`.
+- Return-position `impl Trait` (RPIT) gives the function an *opaque return type*.
+- The promise is existential: there is a concrete type `T` that implements `Display`, and `value` returns a `T`.
+- The body fixes `T` to `u32`. Callers can format the result. They cannot use it as a `u32`.
 
 ## A single hidden return type
 
@@ -272,8 +240,9 @@ fn value(flag: bool) -> impl Display {
 fn main() { println!("{}", value(true)); }
 ```
 
-- Both branches must return the same concrete type.
-- We can use an enum or a trait object to choose the variant or implementation at runtime.
+- For the same generic arguments, all return paths must produce the same concrete type.
+- The compiler knows the hidden type, so it can use static dispatch.
+- We could return either value in an enum or a trait object.
 
 ## Borrowed trait objects {#dynamic-dispatch data-preview="true"}
 
@@ -346,55 +315,6 @@ fn main() {
 
 - We need mutable access to call `push` because it borrows `values` mutably.
 - The borrow ends after the last call to `push`.
-
-## Callable traits
-
-- With `FnOnce`, we can call the closure by value.
-- With `FnMut`, we can call it through `&mut`.
-- With `Fn`, we can call it through `&`.
-- `Fn` requires `FnMut`. `FnMut` requires `FnOnce`.
-
-## Mutable callbacks
-
-```{.rust .runnable data-output="2"}
-fn twice<F: FnMut()>(mut f: F) { f(); f(); }
-fn main() {
-    let mut count = 0;
-    twice(|| count += 1);
-    println!("{count}");
-}
-```
-
-- We use `FnMut` because `twice` calls `f` through mutable access.
-- The closure increments the same counter on both calls.
-
-## Move captures and repeated calls {#move-closure data-preview="true"}
-
-```{.rust .runnable data-output="Ada Ada "}
-fn twice<F: Fn()>(f: F) { f(); f(); }
-fn main() {
-    let name = String::from("Ada");
-    let greet = move || print!("{name} ");
-    twice(greet);
-}
-```
-
-- With `move`, we capture values by value instead of borrowing them.
-- `greet` implements `Fn` because it only borrows `name` during the call.
-
-## Consuming a capture
-
-```{.rust .runnable data-output="Ada"}
-fn once<F: FnOnce() -> String>(f: F) -> String { f() }
-fn main() {
-    let name = String::from("Ada");
-    let take_name = move || name;
-    println!("{}", once(take_name));
-}
-```
-
-- We move the `String` out of the closure when we return it.
-- This closure only implements `FnOnce`.
 
 ## The Iterator interface
 
@@ -581,20 +501,6 @@ fn main() {
 
 - We can use `find`, `any` and `all` to stop as soon as the answer is known.
 - These methods borrow the iterator mutably. We can then use it to get the rest of the items.
-
-## Filtered parsing
-
-```{.rust .runnable data-output="[10, 30]"}
-fn main() {
-    let values: Vec<u32> = ["10", "bad", "30"].into_iter()
-        .filter_map(|text| text.parse().ok())
-        .collect();
-    println!("{values:?}");
-}
-```
-
-- With `filter_map`, we keep the values in `Some` and skip the `None` results.
-- Here we use `.ok()` to skip parse errors.
 
 ## Fallible collection {#fallible-collection data-preview="true"}
 
