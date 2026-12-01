@@ -12,6 +12,20 @@ Generics and iterators
 NPRG082 · winter 2026/27
 :::
 
+## Reuse across types {#reuse-across-types data-preview="true"}
+
+- We can use type parameters to write one function or type definition for a whole category of types.
+- We can write `larger` once for both integers and strings because both support ordering.
+- We use the same `Vec<T>` definition for `Vec<i32>` and `Vec<String>`.
+
+## Polymorphism in other languages {#polymorphism-in-other-languages data-preview="true"}
+
+- Class inheritance lets us pass derived objects by base class reference.
+- C++ templates use the operations available on the substituted types.
+- In Python, we can use any object that provides the methods we call. This is duck typing.
+- In C, we can use structs and function pointers to invent a project-specific object system for the umpteenth time.
+- Rust has no class inheritance or C++-style templates.
+
 ## Operations on an unknown type
 
 ```{.rust .runnable data-error="E0369"}
@@ -24,8 +38,8 @@ fn main() {
 ```
 
 - `<T>` declares a type parameter.
-- The compiler checks the body against the bounds on `T`.
-- To use `>=`, we need an ordering bound on `T`.
+- The compiler checks the body independently of the calls.
+- Without a bound on `T`, the compiler rejects `>=`.
 
 ## Trait bounds {#trait-bounds data-preview="true"}
 
@@ -34,13 +48,26 @@ fn larger<T: Ord>(a: T, b: T) -> T {
     if a >= b { a } else { b }
 }
 fn main() {
-    let word = larger(String::from("apple"),
-                      String::from("pear"));
+    let word = larger("apple", "pear");
     println!("{} {word}", larger(3, 7));
 }
 ```
 
-- `Ord` requires a total order. We return one of the inputs by value.
+- `T: Ord` requires a total order, so we can use `>=`.
+- We call this *trait-bounded polymorphism*.
+
+## C++ templates and Rust traits {#template-requirements data-preview="true"}
+
+```cpp
+template<class T>
+T larger(T a, T b) {
+    return a >= b ? a : b;
+}
+```
+
+- The C++ compiler checks whether `>=` works when it instantiates this template for a concrete type.
+- In Rust, the type must implement `Ord`. Having methods with the right signatures is not enough.
+- We implement a trait with an `impl Trait for Type` block.
 
 ## Type parameter identity
 

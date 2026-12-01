@@ -1,6 +1,6 @@
 # Traits, generics and iterators
 
-This is the lecture after the enums lab. It has 43 slides and 34 Rust examples.
+This is the lecture after the enums lab. It has 46 slides and 34 Rust examples.
 
 - [HTML slides](index.html)
 - [PDF slides](main.pdf)
@@ -12,10 +12,10 @@ The lecture is planned for about 70 minutes, including examples and questions.
 
 | Topic | Minutes |
 | --- | ---: |
-| Generic functions, structs and bounds | 9 |
-| Trait implementations, conversions and associated types | 14 |
-| Static dispatch, `impl Trait` and trait objects | 10 |
-| Closure captures and callable traits | 12 |
+| Reuse across types, generic functions, structs and bounds | 12 |
+| Trait implementations, conversions and associated types | 13 |
+| Static dispatch, `impl Trait` and trait objects | 9 |
+| Closure captures and callable traits | 11 |
 | Iteration, ownership, lazy adapters and fallible collection | 25 |
 
 Students should already know ownership, borrowing, pattern matching, `Option` and `Result`.
