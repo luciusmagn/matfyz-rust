@@ -198,11 +198,19 @@ trait Source {
 - We refer to that type as `Self::Item` inside the trait.
 - We can require a particular type with `S: Source<Item = u8>`.
 
-## Static dispatch
+## Static dispatch {#static-dispatch data-preview="true"}
 
-- The compiler selects implementations for concrete types.
-- It generates code for the concrete types that we use. This is monomorphization.
-- The compiler can inline those calls. More versions can increase code size.
+```{.rust .runnable data-output="7 true"}
+fn duplicate<T: Clone>(value: &T) -> T {
+    Clone::clone(value)
+}
+fn main() {
+    println!("{} {}", duplicate(&7_i32), duplicate(&true));
+}
+```
+
+- The compiler generates versions of `duplicate` for `i32` and `bool`. This is *monomorphization*.
+- The compiler picks the `clone` implementation for each version at compile time. This is *static dispatch*.
 
 ## Impl Trait in parameters
 
@@ -219,61 +227,31 @@ fn main() {
 - The caller picks any type that implements `Display`.
 - This is universal: `show` must work for all such types.
 
-## Existential return types {#impl-trait-in-return-position data-preview="true"}
+## Existential types {#impl-trait-in-return-position data-preview="true"}
 
 ```{.rust .runnable data-output="7"}
 fn value() -> impl std::fmt::Display { 7_u32 }
 fn main() { println!("{}", value()); }
 ```
 
-- Return-position `impl Trait` (RPIT) gives the function an *opaque return type*.
-- The promise is existential: there is a concrete type `T` that implements `Display`, and `value` returns a `T`.
-- The body fixes `T` to `u32`. Callers can format the result. They cannot use it as a `u32`.
+- Return-position `impl Trait` (RPIT) gives the function an *opaque type*. Callers do not see the concrete type.
+- We call these existential types. There is one concrete type `T` that implements `Display` and is used as the return type of `value`.
+- The compiler infers the hidden type from the function body.
 
-## A single hidden return type
-
-```{.rust .runnable data-error="E0308"}
-use std::fmt::Display;
-fn value(flag: bool) -> impl Display {
-    if flag { 7_u32 } else { "seven" }
-}
-fn main() { println!("{}", value(true)); }
-```
-
-- For the same generic arguments, all return paths must produce the same concrete type.
-- The compiler knows the hidden type, so it can use static dispatch.
-- We could return either value in an enum or a trait object.
-
-## Borrowed trait objects {#dynamic-dispatch data-preview="true"}
+## Borrowed and owned trait objects {#dynamic-dispatch data-preview="true"}
 
 ```{.rust .runnable data-output="7 seven"}
 use std::fmt::Display;
-fn show(value: &dyn Display) { print!("{value}"); }
 fn main() {
-    let number = 7;
-    show(&number); print!(" ");
-    show(&"seven");
+    let borrowed: &dyn Display = &7_u32;
+    let owned: Box<dyn Display> = Box::new(String::from("seven"));
+    println!("{borrowed} {owned}");
 }
 ```
 
-- A `&dyn Display` consists of a data pointer and a vtable pointer.
-- Methods are selected through the vtable at runtime.
-- We can borrow a trait object without allocating on the heap.
-
-## Owned trait objects
-
-```{.rust .runnable data-output="7 seven "}
-use std::fmt::Display;
-fn main() {
-    let values: Vec<Box<dyn Display>> = vec![
-        Box::new(7_u32), Box::new("seven"),
-    ];
-    for value in values { print!("{value} "); }
-}
-```
-
-- Each box owns a value. The concrete types can differ.
-- We use `Box` for ownership. We use `dyn Display` for dynamic dispatch.
+- `&dyn Display` borrows the value. `Box<dyn Display>` owns it.
+- Both consist of a data pointer and a vtable pointer.
+- In *dynamic dispatch*, the call uses a function pointer from the vtable at runtime.
 
 ## Closure syntax
 
@@ -316,13 +294,13 @@ fn main() {
 - We need mutable access to call `push` because it borrows `values` mutably.
 - The borrow ends after the last call to `push`.
 
-## The Iterator interface
+## The Iterator trait
 
 ```rust
 trait Iterator {
     type Item;
     fn next(&mut self) -> Option<Self::Item>;
-    // Many provided methods use next().
+    // Many default methods use next().
 }
 ```
 
@@ -342,23 +320,6 @@ fn main() {
 
 - We get `&i32` values from this iterator. Calling `next` changes the iterator.
 
-## A custom iterator {#custom-iterator data-preview="true"}
-
-```{.rust .runnable data-output="[3, 2, 1]"}
-struct Countdown(u8);
-impl Iterator for Countdown {
-    type Item = u8;
-    fn next(&mut self) -> Option<u8> {
-        if self.0 == 0 { return None; }
-        let value = self.0;
-        self.0 -= 1;
-        Some(value)
-    }
-}
-// The element type of the Vec is inferred.
-fn main() { println!("{:?}", Countdown(3).collect::<Vec<_>>()); }
-```
-
 ## IntoIterator and for
 
 ```rust
@@ -370,7 +331,7 @@ trait IntoIterator {
 ```
 
 - In a `for` loop, Rust calls `IntoIterator::into_iter` on the expression after `in`.
-- The loop calls `next` until it gets `None`.
+- The loop calls `next` which returns `Some(..)` until it returns `None`.
 
 ## Owned iteration
 
@@ -428,7 +389,7 @@ fn main() {
 - We use `map` to transform each item.
 - We use `filter` to keep items that pass a test on `&Item`.
 
-## Reference layers {#reference-layers data-preview="true"}
+## Reference to references to references... {#reference-layers data-preview="true"}
 
 ```{.rust .runnable data-output="[20, 30]"}
 fn main() {
@@ -458,21 +419,6 @@ fn main() {
 
 - With `enumerate`, we get a zero-based index for each item.
 - With `zip`, we get pairs until either input runs out.
-
-## Collection and type inference
-
-```{.rust .runnable data-output="[1, 2, 3] {1, 2, 3}"}
-use std::collections::BTreeSet;
-fn main() {
-    let values = [3, 1, 3, 2];
-    let sorted: BTreeSet<_> = values.into_iter().collect();
-    let vector = sorted.iter().copied().collect::<Vec<_>>();
-    println!("{vector:?} {sorted:?}");
-}
-```
-
-- `collect` uses `FromIterator` for the requested output type.
-- We can give that type in a binding or explicitly with `::<...>`.
 
 ## Consumers and folds
 

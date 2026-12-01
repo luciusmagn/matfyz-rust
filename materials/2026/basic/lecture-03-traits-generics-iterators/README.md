@@ -1,6 +1,6 @@
 # Traits, generics and iterators
 
-This is the lecture after the enums lab. It has 38 slides and 28 Rust examples.
+This is the lecture after the enums lab. It has 34 slides and 25 Rust examples.
 
 - [HTML slides](index.html)
 - [PDF slides](main.pdf)
