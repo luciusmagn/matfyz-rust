@@ -12,13 +12,6 @@ Generics and iterators
 NPRG082 · winter 2026/27
 :::
 
-## Reusable abstractions
-
-- Generic code: one definition for several concrete types
-- Traits: operations and relationships required of those types
-- Closures and iterators: generic computation over sequences
-- Ownership and borrowing apply inside every abstraction
-
 ## Operations on an unknown type
 
 ```{.rust .runnable data-error="E0369"}
@@ -30,8 +23,9 @@ fn main() {
 }
 ```
 
-- A generic body must be valid for every type allowed by its bounds
-- `T` alone does not promise comparison
+- `<T>` declares a type parameter.
+- The compiler checks the body against the bounds on `T`.
+- To use `>=`, we need an ordering bound on `T`.
 
 ## Trait bounds {#trait-bounds data-preview="true"}
 
@@ -46,7 +40,7 @@ fn main() {
 }
 ```
 
-- `Ord` supplies total ordering; the returned value is moved
+- `Ord` requires a total order. We return one of the inputs by value.
 
 ## Type parameter identity
 
@@ -59,23 +53,10 @@ fn main() {
 }
 ```
 
-- Each `T` in this call denotes the same concrete type
-- Independent types need independent parameters, such as `T, U`
+- Both arguments must have the same type because both use `T`.
+- We need two parameters, such as `T` and `U`, for independent types.
 
-## Generic data types
-
-```{.rust .runnable data-output="(2, true)"}
-struct Pair<T, U> { left: T, right: U }
-fn main() {
-    let pair = Pair { left: 2, right: true };
-    println!("{:?}", (pair.left, pair.right));
-}
-```
-
-- `Pair<i32, bool>` and `Pair<i32, i32>` are distinct types
-- Type inference determines arguments from construction and use
-
-## Generic implementations
+## Generic structs and implementations
 
 ```{.rust .runnable data-output="(true, 2)"}
 struct Pair<T, U> { left: T, right: U }
@@ -103,22 +84,7 @@ where
 fn main() { describe(&7); }
 ```
 
-- `+` requires both traits; `where` keeps long bounds separate
-
-## Const parameters
-
-```{.rust .runnable data-output="3 5"}
-fn length<T, const N: usize>(_: &[T; N]) -> usize {
-    N
-}
-fn main() {
-    println!("{} {}", length(&[1, 2, 3]),
-                      length(&[false; 5]));
-}
-```
-
-- Array length is part of its type; a slice length is a runtime value
-- Generic parameters can describe types, constants and lifetimes
+- The `where` clause lists the bounds. The `+` requires both traits.
 
 ## Trait definitions
 
@@ -131,9 +97,9 @@ trait Named {
 }
 ```
 
-- Required methods describe behaviour without fixing storage
-- Default methods can use other methods of the trait
-- `Self` is the implementing type; `self` is the receiver value
+- We declare required methods without a body.
+- Default methods can call other methods of the trait.
+- `Self` is the implementing type. `self` is the receiver value.
 
 ## Trait implementations
 
@@ -149,7 +115,7 @@ fn main() {
 }
 ```
 
-- `impl Trait for Type` differs from an inherent `impl Type`
+- We use `impl Trait for Type` to implement a trait.
 
 ## Default methods
 
@@ -166,33 +132,6 @@ impl Named for String {
 fn main() { println!("{}", String::new().is_anonymous()); }
 ```
 
-## Conditional methods
-
-```{.rust .runnable data-output="7"}
-struct Slot<T>(T);
-impl<T: std::fmt::Display> Slot<T> {
-    fn print(&self) { println!("{}", self.0); }
-}
-fn main() { Slot(7).print(); }
-```
-
-- `Slot<T>` can store any sized `T`
-- `print` is available only when `T: Display`
-
-## Supertraits
-
-```rust
-trait Named { fn name(&self) -> &str; }
-trait Greet: Named {
-    fn greet(&self) {
-        println!("Hello, {}", self.name());
-    }
-}
-```
-
-- Implementing `Greet` requires an implementation of `Named`
-- This is a relationship between traits, not field inheritance
-
 ## Derived implementations
 
 ```{.rust .runnable data-output="true Point { x: 3, y: 4 }"}
@@ -205,39 +144,21 @@ fn main() {
 }
 ```
 
-- Derivation generates trait implementations from the fields
-- `Copy` requires copyable fields; `Clone` may perform arbitrary work
+- The compiler derives these implementations from the fields.
+- To derive `Copy`, all fields must implement `Copy`.
 
 ## Standard trait contracts
 
-- `Display`: user-facing formatting; `Debug`: diagnostic formatting
-- `PartialEq` and `Eq`: equality; `PartialOrd` and `Ord`: ordering
-- `Eq` requires reflexive equality; `NaN` prevents this for floats
-- Trait laws are implementation obligations, not compiler proofs
-
-## Trait scope
-
-```{.rust .runnable data-output="[7]"}
-mod text {
-    pub trait Bracketed { fn bracketed(&self) -> String; }
-    impl Bracketed for i32 {
-        fn bracketed(&self) -> String { format!("[{self}]") }
-    }
-}
-fn main() {
-    use text::Bracketed;
-    println!("{}", 7.bracketed());
-}
-```
-
-- Import the trait to use its methods
+- Use `Display` for user-facing text and `Debug` for diagnostics.
+- `PartialOrd` allows incomparable values. `Ord` requires a total order.
+- `Eq` requires reflexive equality. A NaN is unequal to itself.
+- Implementers must uphold these laws. The compiler checks the types.
 
 ## Coherence
 
-- A trait implementation must not overlap another applicable implementation
-- The orphan rules restrict implementations involving foreign traits and types
-- A local trait can be implemented for a foreign type
-- For a foreign trait, a local implementing type is the simplest permitted case
+- Two implementations cannot apply to the same trait and type.
+- We can implement a local trait for a foreign type, such as `String`.
+- We can also implement a foreign trait for a local type.
 
 ## Newtypes and formatting {#newtype-display data-preview="true"}
 
@@ -252,7 +173,7 @@ impl fmt::Display for Millis {
 fn main() { println!("{}", Millis(42)); }
 ```
 
-- A local wrapper gives a foreign value a separate type and behaviour
+- `Millis` is a newtype around `u64`. We can define separate formatting for it.
 
 ## Conversions with From
 
@@ -267,21 +188,8 @@ fn main() {
 }
 ```
 
-- `From<T> for U` also provides `Into<U> for T`; use `TryFrom` for fallible conversion
-
-## Blanket implementations
-
-```{.rust .runnable data-output="7"}
-use std::fmt::Display;
-trait ToLine { fn to_line(&self) -> String; }
-impl<T: Display> ToLine for T {
-    fn to_line(&self) -> String { format!("{self}") }
-}
-fn main() { println!("{}", 7.to_line()); }
-```
-
-- One implementation covers every type satisfying its bounds
-- Another overlapping implementation would be rejected
+- Once we implement `From<T> for U`, we can use `Into<U>` on `T`.
+- Use `TryFrom` if the conversion can fail.
 
 ## Associated types
 
@@ -292,29 +200,15 @@ trait Source {
 }
 ```
 
-- An implementation selects its `Item` type; `Self::Item` names it
-- Bounds can fix that choice: `S: Source<Item = u8>`
-- Unlike `Trait<T>`, `Item` is not another input for selecting an implementation
-
-## Generic trait parameters
-
-```rust
-trait Add<Rhs = Self> {
-    type Output;
-    fn add(self, rhs: Rhs) -> Self::Output;
-}
-```
-
-- Simplified `std::ops::Add`; `Rhs` defaults to `Self`
-- `Rhs` selects an implementation; `Output` belongs to that implementation
-- A type can implement `Add` for different right-hand operand types
+- In an implementation, we choose a type for `Item`.
+- We refer to that type as `Self::Item` inside the trait.
+- We can require a particular type with `S: Source<Item = u8>`.
 
 ## Static dispatch
 
-- Generic calls use implementations selected for concrete types
-- Monomorphization generates concrete versions of generic code
-- This permits inlining and avoids a trait-object dispatch at that call
-- More instantiations can increase compilation time and machine-code size
+- The compiler selects implementations for concrete types.
+- It generates code for the concrete types that we use. This is monomorphization.
+- The compiler can inline those calls. More versions can increase code size.
 
 ## Impl Trait in parameters
 
@@ -328,8 +222,8 @@ fn main() {
 }
 ```
 
-- Parameter-position `impl Trait` is an anonymous generic parameter
-- A named `T` can express relationships between multiple arguments
+- In a parameter, `impl Trait` is an anonymous type parameter.
+- We can use a named parameter such as `T` to require two arguments of the same type.
 
 ## Impl Trait in return position
 
@@ -338,9 +232,8 @@ fn value() -> impl std::fmt::Display { 7_u32 }
 fn main() { println!("{}", value()); }
 ```
 
-- The function chooses one concrete return type, hidden from callers
-- Callers can use the promised traits, not assume the hidden type is `u32`
-- There is no trait-object dispatch implied by this syntax
+- We choose the concrete return type in the function body.
+- Callers can use `Display` methods. They cannot use the result as a `u32`.
 
 ## A single hidden return type
 
@@ -352,8 +245,8 @@ fn value(flag: bool) -> impl Display {
 fn main() { println!("{}", value(true)); }
 ```
 
-- The branches must return the same concrete type
-- Use an enum or trait object when runtime alternatives need different types
+- Both branches must return the same concrete type.
+- We can use an enum or a trait object to choose the variant or implementation at runtime.
 
 ## Borrowed trait objects {#dynamic-dispatch data-preview="true"}
 
@@ -367,9 +260,9 @@ fn main() {
 }
 ```
 
-- `&dyn Display` carries a data pointer and a vtable reference
-- Calls select methods at runtime through that vtable
-- The borrow itself requires no heap allocation
+- A `&dyn Display` consists of a data pointer and a vtable pointer.
+- Methods are selected through the vtable at runtime.
+- We can borrow a trait object without allocating on the heap.
 
 ## Owned trait objects
 
@@ -383,36 +276,8 @@ fn main() {
 }
 ```
 
-- Elements share one pointer type but may own different concrete types
-- Dynamic dispatch and owning allocation are separate choices
-
-## Sized and unsized types
-
-```{.rust .runnable data-output="5"}
-fn bytes<T: AsRef<str> + ?Sized>(text: &T) -> usize {
-    text.as_ref().len()
-}
-fn main() { println!("{}", bytes::<str>("hello")); }
-```
-
-- `Sized`: the type has a compile-time-known size
-- Type parameters are `Sized` by default; `?Sized` relaxes that bound
-- Indirection permits unsized `str`, slices and `dyn Trait`
-- `AsRef<str>` supplies a cheap borrowed view as `str`
-
-## Dyn compatibility
-
-```{.rust .runnable data-error="E0038"}
-trait Echo {
-    fn echo<T>(&self, value: T) -> T;
-}
-fn use_echo(_: &dyn Echo) {}
-fn main() {}
-```
-
-- Dispatchable methods cannot have type parameters
-- Methods requiring `Self: Sized` can be excluded from object dispatch
-- Other rules restrict `Self`, associated items and supertraits
+- Each box owns a value. The concrete types can differ.
+- We use `Box` for ownership. We use `dyn Display` for dynamic dispatch.
 
 ## Closure syntax
 
@@ -424,21 +289,8 @@ fn main() {
 }
 ```
 
-- Parameters between `|...|`; an expression or block as the body
-- Each closure expression has its own anonymous type
-
-## Closure type inference
-
-```{.rust .runnable data-error="E0308"}
-fn main() {
-    let identity = |value| value;
-    let _ = identity(7_u32);
-    let _ = identity("seven");
-}
-```
-
-- Inference chooses a concrete parameter type for this closure
-- A closure binding is not a generic function
+- Put the parameters between vertical bars.
+- The compiler infers a concrete type for each parameter.
 
 ## Captured environment
 
@@ -450,8 +302,8 @@ fn main() {
 }
 ```
 
-- Captures can borrow shared, borrow mutably, or take ownership
-- A closure has the state it captures as well as its callable code
+- Closures can borrow variables from their environment or take ownership of them.
+- Here the closure reads `offset` through a shared borrow.
 
 ## Mutable captures
 
@@ -465,16 +317,15 @@ fn main() {
 }
 ```
 
-- Calling this closure requires mutable access to its captured state
-- The borrow of `values` ends after the last use of `push` here
+- We need mutable access to call `push` because it borrows `values` mutably.
+- The borrow ends after the last call to `push`.
 
 ## Callable traits
 
-- `FnOnce(Args) -> R`: callable by consuming the closure
-- `FnMut(Args) -> R`: callable through mutable access
-- `Fn(Args) -> R`: callable through shared access
-- `Fn` implies `FnMut`, which implies `FnOnce`
-- Bounds express how a function may call its argument
+- With `FnOnce`, we can call the closure by value.
+- With `FnMut`, we can call it through `&mut`.
+- With `Fn`, we can call it through `&`.
+- `Fn` requires `FnMut`. `FnMut` requires `FnOnce`.
 
 ## Mutable callbacks
 
@@ -487,8 +338,8 @@ fn main() {
 }
 ```
 
-- Request only the calling capability needed by the function
-- `FnMut` permits state changes between calls
+- We use `FnMut` because `twice` calls `f` through mutable access.
+- The closure increments the same counter on both calls.
 
 ## Move captures and repeated calls {#move-closure data-preview="true"}
 
@@ -501,8 +352,8 @@ fn main() {
 }
 ```
 
-- `move` puts captured values into the closure
-- Reading an owned capture does not move it out; this closure implements `Fn`
+- With `move`, we capture values by value instead of borrowing them.
+- `greet` implements `Fn` because it only borrows `name` during the call.
 
 ## Consuming a capture
 
@@ -515,22 +366,8 @@ fn main() {
 }
 ```
 
-- Returning the `String` moves it out of the environment
-- This closure implements `FnOnce`, but neither `FnMut` nor `Fn`
-
-## Function pointers
-
-```{.rust .runnable data-output="8 8"}
-fn double(value: i32) -> i32 { value * 2 }
-fn main() {
-    let named: fn(i32) -> i32 = double;
-    let closure: fn(i32) -> i32 = |value| value * 2;
-    println!("{} {}", named(4), closure(4));
-}
-```
-
-- Noncapturing closures can coerce to function pointers
-- A capturing closure needs somewhere to store its environment
+- We move the `String` out of the closure when we return it.
+- This closure only implements `FnOnce`.
 
 ## The Iterator interface
 
@@ -542,9 +379,8 @@ trait Iterator {
 }
 ```
 
-- Simplified standard trait; `next` advances mutable iterator state
-- `Some(item)` produces a value; `None` signals the end of this traversal
-- General iterators need not keep returning `None`; `.fuse()` enforces that
+- We call `next` to advance the iterator.
+- If we get `Some(item)`, we have another item. A `for` loop ends at the first `None`.
 
 ## Manual iteration
 
@@ -557,7 +393,7 @@ fn main() {
 }
 ```
 
-- This iterator yields `&i32`; each call updates the iterator, not the array
+- We get `&i32` values from this iterator. Calling `next` changes the iterator.
 
 ## A custom iterator {#custom-iterator data-preview="true"}
 
@@ -572,7 +408,7 @@ impl Iterator for Countdown {
         Some(value)
     }
 }
-// Collect into a Vec with an inferred element type.
+// The element type of the Vec is inferred.
 fn main() { println!("{:?}", Countdown(3).collect::<Vec<_>>()); }
 ```
 
@@ -586,9 +422,8 @@ trait IntoIterator {
 }
 ```
 
-- `for item in expression` obtains an iterator with `IntoIterator::into_iter`
-- The loop repeatedly calls `next`, stopping at the first `None`
-- Collections and their references can produce different iterator types
+- In a `for` loop, Rust calls `IntoIterator::into_iter` on the expression after `in`.
+- The loop calls `next` until it gets `None`.
 
 ## Owned iteration
 
@@ -599,8 +434,7 @@ fn main() {
 }
 ```
 
-- `Vec<T>::into_iter` consumes the vector and yields owned `T` values
-- Shared and mutable references support borrowed iteration instead
+- With `for name in names`, we consume the vector and get owned `String` values.
 
 ## Borrowed iteration
 
@@ -613,8 +447,8 @@ fn main() {
 }
 ```
 
-- `iter()` yields `&T`; `iter_mut()` yields `&mut T`
-- These borrows prevent conflicting use while they are still needed
+- We get `&mut String` from `&mut names` and `&String` from `&names`.
+- The corresponding methods on the vector are `iter_mut()` and `iter()`.
 
 ## Lazy adapters {#lazy-adapters data-preview="true"}
 
@@ -630,12 +464,7 @@ fn main() {
 }
 ```
 
-## Pipeline evaluation
-
-- Creating `map` or `filter` stores an iterator and its closure
-- Pulling a result runs the required upstream operations
-- `map`, `filter` and `take` do not allocate an intermediate collection
-- Side effects happen during consumption, potentially for only part of the input
+- `map` calls the closure as items are requested. Here we request one item.
 
 ## Map and filter
 
@@ -649,8 +478,8 @@ fn main() {
 }
 ```
 
-- `map` transforms each item; `filter` retains matching items
-- `filter` calls its predicate with `&Item`, then yields the original item
+- We use `map` to transform each item.
+- We use `filter` to keep items that pass a test on `&Item`.
 
 ## Reference layers {#reference-layers data-preview="true"}
 
@@ -665,8 +494,8 @@ fn main() {
 }
 ```
 
-- Here `Item = &i32`, so the predicate receives `&&i32`
-- `copied()` turns `&T` into `T` for `Copy` types; `cloned()` uses `Clone`
+- Here `Item` is `&i32`, so the predicate receives `&&i32`.
+- With `copied()`, we get an `i32` from each `&i32`.
 
 ## Enumerate and zip
 
@@ -680,8 +509,8 @@ fn main() {
 }
 ```
 
-- `enumerate` adds a zero-based index; `zip` pairs two input sequences
-- `zip` stops producing pairs when either input ends
+- With `enumerate`, we get a zero-based index for each item.
+- With `zip`, we get pairs until either input runs out.
 
 ## Collection and type inference
 
@@ -695,8 +524,8 @@ fn main() {
 }
 ```
 
-- `collect` uses `FromIterator`; its target type determines construction
-- Turbofish `::<...>` supplies explicit generic arguments
+- `collect` uses `FromIterator` for the requested output type.
+- We can give that type in a binding or explicitly with `::<...>`.
 
 ## Consumers and folds
 
@@ -710,8 +539,8 @@ fn main() {
 }
 ```
 
-- `fold` threads one accumulator through the items in order
-- Other consumers include `sum`, `count`, `min`, `max` and `for_each`
+- With `fold`, we update an accumulator for each item in order.
+- For common operations, we can use `sum`, `count`, `min` or `max`.
 
 ## Short-circuiting consumers
 
@@ -723,35 +552,8 @@ fn main() {
 }
 ```
 
-- `find`, `any` and `all` stop when the answer is known
-- They borrow the iterator mutably; unvisited items can be consumed later
-
-## Reusing an iterator
-
-```{.rust .runnable data-output="[0, 1] [2, 3, 4]"}
-fn main() {
-    let mut values = 0..5;
-    let first: Vec<_> = values.by_ref().take(2).collect();
-    let rest: Vec<_> = values.collect();
-    println!("{first:?} {rest:?}");
-}
-```
-
-- Many adapters take `self`; `by_ref()` supplies a mutable borrow instead
-- Iterators describe a traversal state, not a reusable collection
-
-## Infinite inputs
-
-```{.rust .runnable data-output="[1, 2, 3, 4]"}
-fn main() {
-    let prefix: Vec<_> = (1..).take(4).collect();
-    println!("{prefix:?}");
-}
-```
-
-- A finite consumer can finish on an infinite input
-- Adapter order matters: `filter(...).take(4)` needs four matching items
-- If there are too few matches, that traversal may never finish
+- We can use `find`, `any` and `all` to stop as soon as the answer is known.
+- These methods borrow the iterator mutably. We can then use it to get the rest of the items.
 
 ## Filtered parsing
 
@@ -764,8 +566,8 @@ fn main() {
 }
 ```
 
-- `filter_map` combines conversion with optional output
-- Converting `Err` to `None` deliberately discards error information
+- With `filter_map`, we keep the values in `Some` and skip the `None` results.
+- Here we use `.ok()` to skip parse errors.
 
 ## Fallible collection {#fallible-collection data-preview="true"}
 
@@ -779,34 +581,5 @@ fn main() {
 }
 ```
 
-- Collecting `Result` stops at the first `Err`
-- Successfully parsed items are dropped when collection fails
-
-## Returning a borrowed iterator
-
-```{.rust .runnable data-output="[2, 4]"}
-fn evens(values: &[i32]) -> impl Iterator<Item = i32> + '_ {
-    values.iter().copied().filter(|value| value % 2 == 0)
-}
-fn main() {
-    println!("{:?}", evens(&[1, 2, 3, 4]).collect::<Vec<_>>());
-}
-```
-
-- The hidden iterator type combines adapters and closure state
-- `+ '_` ties its permitted lifetime to the input borrow here
-
-## Abstraction costs
-
-- Static iterator pipelines can compile to a single loop
-- Laziness avoids intermediate buffers, not work required for the result
-- `collect::<Vec<_>>()` creates a collection; cloning may copy or allocate
-- Trait-object calls use runtime dispatch unless the optimizer eliminates it
-
-## Summary
-
-- Type parameters describe variation; trait bounds state requirements
-- Traits support defaults, associated types and reusable implementations
-- Static and dynamic dispatch express different type and storage choices
-- Closures combine callable code with captured state
-- Iterators combine item types, ownership and lazy traversal
+- With `by_ref()`, we borrow the iterator mutably.
+- We get the first error and can read `"30"` next.

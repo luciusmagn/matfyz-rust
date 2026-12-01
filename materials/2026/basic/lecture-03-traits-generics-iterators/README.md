@@ -1,6 +1,6 @@
 # Traits, generics and iterators
 
-Draft of the lecture following enums, patterns and error handling. 61 slides with 46 self-contained, compiler-checked examples.
+This is the lecture after the enums lab. It has 43 slides and 34 Rust examples.
 
 - [HTML slides](index.html)
 - [PDF slides](main.pdf)
@@ -8,31 +8,33 @@ Draft of the lecture following enums, patterns and error handling. 61 slides wit
 
 ## Scope
 
-Planned for 90 minutes, including examples and questions:
+The lecture is planned for about 70 minutes, including examples and questions.
 
-- Generic functions, data types, implementations and bounds: 12 minutes
-- Trait definitions, contracts, coherence, conversions and associated types: 20 minutes
-- Static dispatch, `impl Trait`, trait objects and `Sized`: 13 minutes
-- Closures, captures and callable traits: 15 minutes
-- Iterator protocols, ownership, lazy pipelines and fallible collection: 30 minutes
+| Topic | Minutes |
+| --- | ---: |
+| Generic functions, structs and bounds | 9 |
+| Trait implementations, conversions and associated types | 14 |
+| Static dispatch, `impl Trait` and trait objects | 10 |
+| Closure captures and callable traits | 12 |
+| Iteration, ownership, lazy adapters and fallible collection | 25 |
 
-The lecture assumes ownership, borrowing, enums, pattern matching and `Option`/`Result`. Small independent examples connect those topics to generic APIs. Closures receive explicit coverage before the iterator pipelines. The lecture ends with an iterator borrowing its input, connecting the return type to the earlier dispatch material.
+Students should already know ownership, borrowing, pattern matching, `Option` and `Result`.
 
 ## Editing and building
 
-Edit `lesson.md`. Use `##` headings, bullet lists and short Rust examples. The shared typography, syntax highlighting, keyboard navigation and Playground links come from `../introduction/`.
+Edit `lesson.md`. Use `##` headings, bullet lists and short Rust examples. The shared CSS and JavaScript are in `../introduction/`.
 
-Run `./build.sh` here, or `./build.sh traits` from the repository root. Pandoc and Chromium produce `index.html` and `main.pdf`.
+Run `./build.sh` here or `./build.sh traits` from the repository root. This builds `index.html` and `main.pdf` with Pandoc and Chromium.
 
 ## Verification
 
-Run from this directory:
+Run these commands from this directory:
 
 ```sh
 sbcl --script ../lecture-01-ownership-borrowing/verify-examples.lisp lesson.md
 node ../introduction/verify-browser.mjs index.html --no-shrink --screenshots
 ```
 
-The example verifier uses Rust 1.88.0, edition 2021. Successful examples have checked stdout. Intentional compilation failures name their diagnostic code. Override the compiler with `--toolchain=VERSION`.
+The first command compiles the examples with Rust 1.88.0 and edition 2021. It checks the output of successful programs and the diagnostic code of each program that should fail to compile. Use `--toolchain=VERSION` to select another compiler.
 
-The browser checks cover four viewport sizes, full-size text, content bounds, Playground links, incremental bullets and print visibility. Preview screenshots are ignored by Git.
+The second command checks the layout at four viewport sizes. It also checks the Playground links, bullet reveals and print layout. Git ignores the preview images.
