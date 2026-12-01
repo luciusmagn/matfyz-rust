@@ -25,11 +25,11 @@ class="title-language">Traits</span></h2>
 <h2 data-preview="true">Reuse across types</h2>
 <ul>
 <li>We can use type parameters to write one function or type definition
-for a whole category of types.</li>
+for a whole category of types</li>
 <li>We can write <code>larger</code> once for both integers and strings
-because both support ordering.</li>
+because both support ordering</li>
 <li>We use the same <code>Vec&lt;T&gt;</code> definition for
-<code>Vec&lt;i32&gt;</code> and <code>Vec&lt;String&gt;</code>.</li>
+<code>Vec&lt;i32&gt;</code> and <code>Vec&lt;String&gt;</code></li>
 </ul>
 </section>
 <section id="polymorphism-in-other-languages" class="level2"
@@ -37,18 +37,18 @@ data-preview="true">
 <h2 data-preview="true">Polymorphism in other languages</h2>
 <ul>
 <li>Class inheritance lets us pass derived objects by base class
-reference.</li>
+reference</li>
 <li>C++ templates use the operations available on the substituted
-types.</li>
+types</li>
 <li>In Python, we can use any object that provides the methods we call.
-This is duck typing.</li>
+This is duck typing</li>
 <li>In C, we can use structs and function pointers to invent a
-project-specific object system for the umpteenth time.</li>
-<li>Rust has no class inheritance or C++-style templates.</li>
+project-specific object system for the umpteenth time, lol</li>
+<li>Rust has no class inheritance or C++-style templates</li>
 </ul>
 </section>
-<section id="operations-on-an-unknown-type" class="level2">
-<h2>Operations on an unknown type</h2>
+<section id="unbounded-types" class="level2">
+<h2>Unbounded types</h2>
 <div class="sourceCode" id="cb1" data-error="E0369"><pre
 class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> larger<span class="op">&lt;</span>T<span class="op">&gt;</span>(a<span class="op">:</span> T<span class="op">,</span> b<span class="op">:</span> T) <span class="op">-&gt;</span> T <span class="op">{</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> a <span class="op">&gt;=</span> b <span class="op">{</span> a <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span> b <span class="op">}</span></span>
@@ -57,10 +57,10 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb1-1">
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> larger(<span class="dv">3</span><span class="op">,</span> <span class="dv">7</span>))<span class="op">;</span></span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li><code>&lt;T&gt;</code> declares a type parameter.</li>
-<li>The compiler checks the body independently of the calls.</li>
+<li><code>&lt;T&gt;</code> declares a type parameter</li>
+<li>The compiler checks the body independently of the calls</li>
 <li>Without a bound on <code>T</code>, the compiler rejects
-<code>&gt;=</code>.</li>
+<code>&gt;=</code></li>
 </ul>
 </section>
 <section id="trait-bounds" class="level2" data-preview="true">
@@ -75,8 +75,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb2-1">
 <span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li><code>T: Ord</code> requires a total order, so we can use
-<code>&gt;=</code>.</li>
-<li>We call this <em>trait-bounded polymorphism</em>.</li>
+<code>&gt;=</code></li>
+<li>We call this <em>trait-bounded polymorphism</em></li>
 </ul>
 </section>
 <section id="template-requirements" class="level2" data-preview="true">
@@ -88,11 +88,11 @@ class="sourceCode cpp"><code class="sourceCode cpp"><span id="cb3-1"><a href="#c
 <span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>The C++ compiler checks whether <code>&gt;=</code> works when it
-instantiates this template for a concrete type.</li>
+instantiates this template for a concrete type</li>
 <li>In Rust, the type must implement <code>Ord</code>. Having methods
-with the right signatures is not enough.</li>
+with the right signatures is not enough</li>
 <li>We implement a trait with an <code>impl Trait for Type</code>
-block.</li>
+block</li>
 </ul>
 </section>
 <section id="generic-structs-and-implementations" class="level2">
@@ -122,8 +122,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb5-1">
 <span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span> describe(<span class="op">&amp;</span><span class="dv">7</span>)<span class="op">;</span> <span class="op">}</span></span></code></pre></div>
 <ul>
 <li>The <code>where</code> clause describes trait bounds required by the
-function.</li>
-<li>We can combine trait requirements via <code>+</code>.</li>
+function</li>
+<li>We can combine trait requirements via <code>+</code></li>
 </ul>
 </section>
 <section id="trait-definitions" class="level2">
@@ -136,9 +136,9 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb6-1"><a href="
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
 <span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>Required methods don’t have a body.</li>
+<li>Required methods don’t have a body</li>
 <li>Default methods can call other methods of the trait (or
-supertraits).</li>
+supertraits)</li>
 <li><code>Self</code> is the type that implements the trait,
 <code>self</code> is the instance</li>
 </ul>
@@ -156,7 +156,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb7-1">
 <span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> user<span class="op">.</span>name())<span class="op">;</span></span>
 <span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We use <code>impl Trait for Type</code> to implement a trait.</li>
+<li>We use <code>impl Trait for Type</code> to implement a trait</li>
 </ul>
 </section>
 <section id="derived-implementations" class="level2">
@@ -172,17 +172,17 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb8-1">
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>To derive <code>Copy</code>, all fields must implement
-<code>Copy</code>.</li>
-<li>We can define our own derive macros.</li>
+<code>Copy</code></li>
+<li>We can define our own derive macros</li>
 </ul>
 </section>
 <section id="trait-coherence" class="level2">
 <h2>Trait Coherence</h2>
 <ul>
-<li>Two implementations cannot apply to the same trait and type.</li>
+<li>Two implementations cannot apply to the same trait and type</li>
 <li>We can implement a local trait for a foreign type, such as
-<code>String</code>.</li>
-<li>We can also implement a foreign trait for a local type.</li>
+<code>String</code></li>
+<li>We can also implement a foreign trait for a local type</li>
 <li>As I said, we cannot implement foreign traits to foreign types
 <ul>
 <li>This is called an orphan instance (look up orphaning rules if
@@ -203,7 +203,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb9-1">
 <span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span> <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> Millis(<span class="dv">42</span>))<span class="op">;</span> <span class="op">}</span></span></code></pre></div>
 <ul>
 <li><code>Millis</code> is a newtype around <code>u64</code>. We can
-define separate formatting for it.</li>
+define separate formatting for it</li>
 </ul>
 </section>
 <section id="conversions-with-from" class="level2">
@@ -219,8 +219,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb10-1"
 <span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>Once we implement <code>From&lt;T&gt; for U</code>, we can use
-<code>Into&lt;U&gt;</code> on <code>T</code>.</li>
-<li>Use <code>TryFrom</code> if the conversion can fail.</li>
+<code>Into&lt;U&gt;</code> on <code>T</code></li>
+<li>Use <code>TryFrom</code> if the conversion can fail</li>
 </ul>
 </section>
 <section id="associated-types" class="level2">
@@ -231,11 +231,11 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb11-1"><a href=
 <span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">fn</span> next(<span class="op">&amp;</span><span class="kw">mut</span> <span class="kw">self</span>) <span class="op">-&gt;</span> <span class="dt">Option</span><span class="op">&lt;</span><span class="dt">Self</span><span class="pp">::</span>Item<span class="op">&gt;;</span></span>
 <span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>In an implementation, we choose a type for <code>Item</code>.</li>
+<li>In an implementation, we choose a type for <code>Item</code></li>
 <li>We refer to that type as <code>Self::Item</code> inside the
-trait.</li>
+trait</li>
 <li>We can require a particular type with
-<code>S: Source&lt;Item = u8&gt;</code>.</li>
+<code>S: Source&lt;Item = u8&gt;</code></li>
 </ul>
 </section>
 <section id="static-dispatch" class="level2" data-preview="true">
@@ -250,9 +250,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb12-1"
 <ul>
 <li>The compiler generates versions of <code>duplicate</code> for
 <code>i32</code> and <code>bool</code>. This is
-<em>monomorphization</em>.</li>
+<em>monomorphization</em></li>
 <li>The compiler picks the <code>clone</code> implementation for each
-version at compile time. This is <em>static dispatch</em>.</li>
+version at compile time. This is <em>static dispatch</em></li>
 </ul>
 </section>
 <section id="impl-trait-in-parameters" class="level2">
@@ -266,9 +266,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb13-1"
 <span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>    show(<span class="cn">true</span>)<span class="op">;</span></span>
 <span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>The caller picks any type that implements <code>Display</code>.</li>
+<li>The caller picks any type that implements <code>Display</code></li>
 <li>This is universal: <code>show</code> must work for all such
-types.</li>
+types</li>
 </ul>
 </section>
 <section id="impl-trait-in-return-position" class="level2"
@@ -279,11 +279,11 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb14-1"
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span> <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> value())<span class="op">;</span> <span class="op">}</span></span></code></pre></div>
 <ul>
 <li>Return-position <code>impl Trait</code> (RPIT) gives the function an
-<em>opaque type</em>. Callers do not see the concrete type.</li>
+<em>opaque type</em>. Callers do not see the concrete type</li>
 <li>We call these existential types. There is one concrete type
 <code>T</code> that implements <code>Display</code> and is used as the
-return type of <code>value</code>.</li>
-<li>The compiler infers the hidden type from the function body.</li>
+return type of <code>value</code></li>
+<li>The compiler infers the hidden type from the function body</li>
 </ul>
 </section>
 <section id="dynamic-dispatch" class="level2" data-preview="true">
@@ -297,10 +297,10 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"
 <span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li><code>&amp;dyn Display</code> borrows the value.
-<code>Box&lt;dyn Display&gt;</code> owns it.</li>
-<li>Both consist of a data pointer and a vtable pointer.</li>
+<code>Box&lt;dyn Display&gt;</code> owns it</li>
+<li>Both consist of a data pointer and a vtable pointer</li>
 <li>In <em>dynamic dispatch</em>, the call uses a function pointer from
-the vtable at runtime.</li>
+the vtable at runtime</li>
 </ul>
 </section>
 <section id="closure-syntax" class="level2">
@@ -312,8 +312,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb16-1"
 <span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {}&quot;</span><span class="op">,</span> add(<span class="dv">3</span><span class="op">,</span> <span class="dv">4</span>)<span class="op">,</span> length(<span class="st">&quot;Rust&quot;</span>))<span class="op">;</span></span>
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>Put the parameters between vertical bars.</li>
-<li>The compiler infers a concrete type for each parameter.</li>
+<li>Put the parameters between vertical bars</li>
+<li>The compiler infers a concrete type for each parameter</li>
 </ul>
 </section>
 <section id="captured-environment" class="level2">
@@ -326,9 +326,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb17-1"
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>Closures can borrow variables from their environment or take
-ownership of them.</li>
+ownership of them</li>
 <li>Here the closure reads <code>offset</code> through a shared
-borrow.</li>
+borrow</li>
 </ul>
 </section>
 <section id="mutable-captures" class="level2">
@@ -343,8 +343,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb18-1"
 <span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>We need mutable access to call <code>push</code> because it borrows
-<code>values</code> mutably.</li>
-<li>The borrow ends after the last call to <code>push</code>.</li>
+<code>values</code> mutably</li>
+<li>The borrow ends after the last call to <code>push</code></li>
 </ul>
 </section>
 <section id="the-iterator-trait" class="level2">
@@ -356,9 +356,9 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb19-1"><a href=
 <span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>    <span class="co">// Many default methods use next().</span></span>
 <span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We call <code>next</code> to advance the iterator.</li>
+<li>We call <code>next</code> to advance the iterator</li>
 <li>If we get <code>Some(item)</code>, we have another item. A
-<code>for</code> loop ends at the first <code>None</code>.</li>
+<code>for</code> loop ends at the first <code>None</code></li>
 </ul>
 </section>
 <section id="manual-iteration" class="level2">
@@ -373,7 +373,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb20-1"
 <span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>We get <code>&amp;i32</code> values from this iterator. Calling
-<code>next</code> changes the iterator.</li>
+<code>next</code> changes the iterator</li>
 </ul>
 </section>
 <section id="intoiterator-and-for" class="level2">
@@ -387,9 +387,9 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb21-1"><a href=
 <ul>
 <li>In a <code>for</code> loop, Rust calls
 <code>IntoIterator::into_iter</code> on the expression after
-<code>in</code>.</li>
+<code>in</code></li>
 <li>The loop calls <code>next</code> which returns <code>Some(..)</code>
-until it returns <code>None</code>.</li>
+until it returns <code>None</code></li>
 </ul>
 </section>
 <section id="owned-iteration" class="level2">
@@ -401,7 +401,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb22-1"
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>With <code>for name in names</code>, we consume the vector and get
-owned <code>String</code> values.</li>
+owned <code>String</code> values</li>
 </ul>
 </section>
 <section id="borrowed-iteration" class="level2">
@@ -415,9 +415,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb23-1"
 <span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>We get <code>&amp;mut String</code> from <code>&amp;mut names</code>
-and <code>&amp;String</code> from <code>&amp;names</code>.</li>
+and <code>&amp;String</code> from <code>&amp;names</code></li>
 <li>The corresponding methods on the vector are <code>iter_mut()</code>
-and <code>iter()</code>.</li>
+and <code>iter()</code></li>
 </ul>
 </section>
 <section id="lazy-adapters" class="level2" data-preview="true">
@@ -434,7 +434,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb24-1"
 <span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li><code>map</code> calls the closure as items are requested. Here we
-request one item.</li>
+request one item</li>
 </ul>
 </section>
 <section id="map-and-filter" class="level2">
@@ -448,9 +448,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb25-1"
 <span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{result:?}&quot;</span>)<span class="op">;</span></span>
 <span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We use <code>map</code> to transform each item.</li>
+<li>We use <code>map</code> to transform each item</li>
 <li>We use <code>filter</code> to keep items that pass a test on
-<code>&amp;Item</code>.</li>
+<code>&amp;Item</code></li>
 </ul>
 </section>
 <section id="reference-layers" class="level2" data-preview="true">
@@ -466,9 +466,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb26-1"
 <span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>Here <code>Item</code> is <code>&amp;i32</code>, so the predicate
-receives <code>&amp;&amp;i32</code>.</li>
+receives <code>&amp;&amp;i32</code></li>
 <li>With <code>copied()</code>, we get an <code>i32</code> from each
-<code>&amp;i32</code>.</li>
+<code>&amp;i32</code></li>
 </ul>
 </section>
 <section id="enumerate-and-zip" class="level2">
@@ -484,9 +484,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb27-1"
 <span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>With <code>enumerate</code>, we get a zero-based index for each
-item.</li>
-<li>With <code>zip</code>, we get pairs until either input runs
-out.</li>
+item</li>
+<li>With <code>zip</code>, we get pairs until either input runs out</li>
 </ul>
 </section>
 <section id="consumers-and-folds" class="level2">
@@ -501,9 +500,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb28-1"
 <span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>With <code>fold</code>, we update an accumulator for each item in
-order.</li>
+order</li>
 <li>For common operations, we can use <code>sum</code>,
-<code>count</code>, <code>min</code> or <code>max</code>.</li>
+<code>count</code>, <code>min</code> or <code>max</code></li>
 </ul>
 </section>
 <section id="short-circuiting-consumers" class="level2">
@@ -516,9 +515,9 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb29-1"
 <span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>We can use <code>find</code>, <code>any</code> and <code>all</code>
-to stop as soon as the answer is known.</li>
+to stop as soon as the answer is known</li>
 <li>These methods borrow the iterator mutably. We can then use it to get
-the rest of the items.</li>
+the rest of the items</li>
 </ul>
 </section>
 <section id="fallible-collection" class="level2" data-preview="true">
@@ -532,8 +531,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb30-1"
 <span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {}&quot;</span><span class="op">,</span> result<span class="op">.</span>is_err()<span class="op">,</span> texts<span class="op">.</span>next()<span class="op">.</span>unwrap())<span class="op">;</span></span>
 <span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>With <code>by_ref()</code>, we borrow the iterator mutably.</li>
-<li>We get the first error and can read <code>"30"</code> next.</li>
+<li>With <code>by_ref()</code>, we borrow the iterator mutably</li>
+<li>We get the first error and can read <code>"30"</code> next</li>
 </ul>
 </section>
 </section>

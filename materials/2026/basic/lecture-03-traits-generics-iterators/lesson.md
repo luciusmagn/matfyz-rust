@@ -14,19 +14,19 @@ NPRG082 · winter 2026/27
 
 ## Reuse across types {#reuse-across-types data-preview="true"}
 
-- We can use type parameters to write one function or type definition for a whole category of types.
-- We can write `larger` once for both integers and strings because both support ordering.
-- We use the same `Vec<T>` definition for `Vec<i32>` and `Vec<String>`.
+- We can use type parameters to write one function or type definition for a whole category of types
+- We can write `larger` once for both integers and strings because both support ordering
+- We use the same `Vec<T>` definition for `Vec<i32>` and `Vec<String>`
 
 ## Polymorphism in other languages {#polymorphism-in-other-languages data-preview="true"}
 
-- Class inheritance lets us pass derived objects by base class reference.
-- C++ templates use the operations available on the substituted types.
-- In Python, we can use any object that provides the methods we call. This is duck typing.
-- In C, we can use structs and function pointers to invent a project-specific object system for the umpteenth time.
-- Rust has no class inheritance or C++-style templates.
+- Class inheritance lets us pass derived objects by base class reference
+- C++ templates use the operations available on the substituted types
+- In Python, we can use any object that provides the methods we call. This is duck typing
+- In C, we can use structs and function pointers to invent a project-specific object system for the umpteenth time, lol
+- Rust has no class inheritance or C++-style templates
 
-## Operations on an unknown type
+## Unbounded types
 
 ```{.rust .runnable data-error="E0369"}
 fn larger<T>(a: T, b: T) -> T {
@@ -37,9 +37,9 @@ fn main() {
 }
 ```
 
-- `<T>` declares a type parameter.
-- The compiler checks the body independently of the calls.
-- Without a bound on `T`, the compiler rejects `>=`.
+- `<T>` declares a type parameter
+- The compiler checks the body independently of the calls
+- Without a bound on `T`, the compiler rejects `>=`
 
 ## Trait bounds {#trait-bounds data-preview="true"}
 
@@ -53,8 +53,8 @@ fn main() {
 }
 ```
 
-- `T: Ord` requires a total order, so we can use `>=`.
-- We call this *trait-bounded polymorphism*.
+- `T: Ord` requires a total order, so we can use `>=`
+- We call this *trait-bounded polymorphism*
 
 ## C++ templates and Rust traits {#template-requirements data-preview="true"}
 
@@ -65,9 +65,9 @@ T larger(T a, T b) {
 }
 ```
 
-- The C++ compiler checks whether `>=` works when it instantiates this template for a concrete type.
-- In Rust, the type must implement `Ord`. Having methods with the right signatures is not enough.
-- We implement a trait with an `impl Trait for Type` block.
+- The C++ compiler checks whether `>=` works when it instantiates this template for a concrete type
+- In Rust, the type must implement `Ord`. Having methods with the right signatures is not enough
+- We implement a trait with an `impl Trait for Type` block
 
 ## Generic structs and implementations
 
@@ -97,8 +97,8 @@ where
 fn main() { describe(&7); }
 ```
 
-- The `where` clause describes trait bounds required by the function.
-- We can combine trait requirements via `+`.
+- The `where` clause describes trait bounds required by the function
+- We can combine trait requirements via `+`
 
 ## Trait definitions
 
@@ -111,8 +111,8 @@ trait Named {
 }
 ```
 
-- Required methods don't have a body.
-- Default methods can call other methods of the trait (or supertraits).
+- Required methods don't have a body
+- Default methods can call other methods of the trait (or supertraits)
 - `Self` is the type that implements the trait, `self` is the instance
 
 ## Trait implementations
@@ -129,7 +129,7 @@ fn main() {
 }
 ```
 
-- We use `impl Trait for Type` to implement a trait.
+- We use `impl Trait for Type` to implement a trait
 
 ## Derived implementations
 
@@ -143,14 +143,14 @@ fn main() {
 }
 ```
 
-- To derive `Copy`, all fields must implement `Copy`.
-- We can define our own derive macros.
+- To derive `Copy`, all fields must implement `Copy`
+- We can define our own derive macros
 
 ## Trait Coherence
 
-- Two implementations cannot apply to the same trait and type.
-- We can implement a local trait for a foreign type, such as `String`.
-- We can also implement a foreign trait for a local type.
+- Two implementations cannot apply to the same trait and type
+- We can implement a local trait for a foreign type, such as `String`
+- We can also implement a foreign trait for a local type
 - As I said, we cannot implement foreign traits to foreign types
   - This is called an orphan instance (look up orphaning rules if curious)
 
@@ -167,7 +167,7 @@ impl fmt::Display for Millis {
 fn main() { println!("{}", Millis(42)); }
 ```
 
-- `Millis` is a newtype around `u64`. We can define separate formatting for it.
+- `Millis` is a newtype around `u64`. We can define separate formatting for it
 
 ## Conversions with From
 
@@ -182,8 +182,8 @@ fn main() {
 }
 ```
 
-- Once we implement `From<T> for U`, we can use `Into<U>` on `T`.
-- Use `TryFrom` if the conversion can fail.
+- Once we implement `From<T> for U`, we can use `Into<U>` on `T`
+- Use `TryFrom` if the conversion can fail
 
 ## Associated types
 
@@ -194,9 +194,9 @@ trait Source {
 }
 ```
 
-- In an implementation, we choose a type for `Item`.
-- We refer to that type as `Self::Item` inside the trait.
-- We can require a particular type with `S: Source<Item = u8>`.
+- In an implementation, we choose a type for `Item`
+- We refer to that type as `Self::Item` inside the trait
+- We can require a particular type with `S: Source<Item = u8>`
 
 ## Static dispatch {#static-dispatch data-preview="true"}
 
@@ -209,8 +209,8 @@ fn main() {
 }
 ```
 
-- The compiler generates versions of `duplicate` for `i32` and `bool`. This is *monomorphization*.
-- The compiler picks the `clone` implementation for each version at compile time. This is *static dispatch*.
+- The compiler generates versions of `duplicate` for `i32` and `bool`. This is *monomorphization*
+- The compiler picks the `clone` implementation for each version at compile time. This is *static dispatch*
 
 ## Impl Trait in parameters
 
@@ -224,8 +224,8 @@ fn main() {
 }
 ```
 
-- The caller picks any type that implements `Display`.
-- This is universal: `show` must work for all such types.
+- The caller picks any type that implements `Display`
+- This is universal: `show` must work for all such types
 
 ## Existential types {#impl-trait-in-return-position data-preview="true"}
 
@@ -234,9 +234,9 @@ fn value() -> impl std::fmt::Display { 7_u32 }
 fn main() { println!("{}", value()); }
 ```
 
-- Return-position `impl Trait` (RPIT) gives the function an *opaque type*. Callers do not see the concrete type.
-- We call these existential types. There is one concrete type `T` that implements `Display` and is used as the return type of `value`.
-- The compiler infers the hidden type from the function body.
+- Return-position `impl Trait` (RPIT) gives the function an *opaque type*. Callers do not see the concrete type
+- We call these existential types. There is one concrete type `T` that implements `Display` and is used as the return type of `value`
+- The compiler infers the hidden type from the function body
 
 ## Borrowed and owned trait objects {#dynamic-dispatch data-preview="true"}
 
@@ -249,9 +249,9 @@ fn main() {
 }
 ```
 
-- `&dyn Display` borrows the value. `Box<dyn Display>` owns it.
-- Both consist of a data pointer and a vtable pointer.
-- In *dynamic dispatch*, the call uses a function pointer from the vtable at runtime.
+- `&dyn Display` borrows the value. `Box<dyn Display>` owns it
+- Both consist of a data pointer and a vtable pointer
+- In *dynamic dispatch*, the call uses a function pointer from the vtable at runtime
 
 ## Closure syntax
 
@@ -263,8 +263,8 @@ fn main() {
 }
 ```
 
-- Put the parameters between vertical bars.
-- The compiler infers a concrete type for each parameter.
+- Put the parameters between vertical bars
+- The compiler infers a concrete type for each parameter
 
 ## Captured environment
 
@@ -276,8 +276,8 @@ fn main() {
 }
 ```
 
-- Closures can borrow variables from their environment or take ownership of them.
-- Here the closure reads `offset` through a shared borrow.
+- Closures can borrow variables from their environment or take ownership of them
+- Here the closure reads `offset` through a shared borrow
 
 ## Mutable captures
 
@@ -291,8 +291,8 @@ fn main() {
 }
 ```
 
-- We need mutable access to call `push` because it borrows `values` mutably.
-- The borrow ends after the last call to `push`.
+- We need mutable access to call `push` because it borrows `values` mutably
+- The borrow ends after the last call to `push`
 
 ## The Iterator trait
 
@@ -304,8 +304,8 @@ trait Iterator {
 }
 ```
 
-- We call `next` to advance the iterator.
-- If we get `Some(item)`, we have another item. A `for` loop ends at the first `None`.
+- We call `next` to advance the iterator
+- If we get `Some(item)`, we have another item. A `for` loop ends at the first `None`
 
 ## Manual iteration
 
@@ -318,7 +318,7 @@ fn main() {
 }
 ```
 
-- We get `&i32` values from this iterator. Calling `next` changes the iterator.
+- We get `&i32` values from this iterator. Calling `next` changes the iterator
 
 ## IntoIterator and for
 
@@ -330,8 +330,8 @@ trait IntoIterator {
 }
 ```
 
-- In a `for` loop, Rust calls `IntoIterator::into_iter` on the expression after `in`.
-- The loop calls `next` which returns `Some(..)` until it returns `None`.
+- In a `for` loop, Rust calls `IntoIterator::into_iter` on the expression after `in`
+- The loop calls `next` which returns `Some(..)` until it returns `None`
 
 ## Owned iteration
 
@@ -342,7 +342,7 @@ fn main() {
 }
 ```
 
-- With `for name in names`, we consume the vector and get owned `String` values.
+- With `for name in names`, we consume the vector and get owned `String` values
 
 ## Borrowed iteration
 
@@ -355,8 +355,8 @@ fn main() {
 }
 ```
 
-- We get `&mut String` from `&mut names` and `&String` from `&names`.
-- The corresponding methods on the vector are `iter_mut()` and `iter()`.
+- We get `&mut String` from `&mut names` and `&String` from `&names`
+- The corresponding methods on the vector are `iter_mut()` and `iter()`
 
 ## Lazy adapters {#lazy-adapters data-preview="true"}
 
@@ -372,7 +372,7 @@ fn main() {
 }
 ```
 
-- `map` calls the closure as items are requested. Here we request one item.
+- `map` calls the closure as items are requested. Here we request one item
 
 ## Map and filter
 
@@ -386,8 +386,8 @@ fn main() {
 }
 ```
 
-- We use `map` to transform each item.
-- We use `filter` to keep items that pass a test on `&Item`.
+- We use `map` to transform each item
+- We use `filter` to keep items that pass a test on `&Item`
 
 ## Reference to references to references... {#reference-layers data-preview="true"}
 
@@ -402,8 +402,8 @@ fn main() {
 }
 ```
 
-- Here `Item` is `&i32`, so the predicate receives `&&i32`.
-- With `copied()`, we get an `i32` from each `&i32`.
+- Here `Item` is `&i32`, so the predicate receives `&&i32`
+- With `copied()`, we get an `i32` from each `&i32`
 
 ## Enumerate and zip
 
@@ -417,8 +417,8 @@ fn main() {
 }
 ```
 
-- With `enumerate`, we get a zero-based index for each item.
-- With `zip`, we get pairs until either input runs out.
+- With `enumerate`, we get a zero-based index for each item
+- With `zip`, we get pairs until either input runs out
 
 ## Consumers and folds
 
@@ -432,8 +432,8 @@ fn main() {
 }
 ```
 
-- With `fold`, we update an accumulator for each item in order.
-- For common operations, we can use `sum`, `count`, `min` or `max`.
+- With `fold`, we update an accumulator for each item in order
+- For common operations, we can use `sum`, `count`, `min` or `max`
 
 ## Short-circuiting consumers
 
@@ -445,8 +445,8 @@ fn main() {
 }
 ```
 
-- We can use `find`, `any` and `all` to stop as soon as the answer is known.
-- These methods borrow the iterator mutably. We can then use it to get the rest of the items.
+- We can use `find`, `any` and `all` to stop as soon as the answer is known
+- These methods borrow the iterator mutably. We can then use it to get the rest of the items
 
 ## Fallible collection {#fallible-collection data-preview="true"}
 
@@ -460,5 +460,5 @@ fn main() {
 }
 ```
 
-- With `by_ref()`, we borrow the iterator mutably.
-- We get the first error and can read `"30"` next.
+- With `by_ref()`, we borrow the iterator mutably
+- We get the first error and can read `"30"` next
