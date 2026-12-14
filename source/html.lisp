@@ -53,7 +53,9 @@
          :snippet "fn max_of<T: Ord + Copy>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}")
    (list :id "L5"
          :topic "Concurrency foundations"
-         :lecture-dir "archive/work-in-progress/materials/2026/basic/lecture-05-concurrency-foundations"
+         :lecture-dir "materials/2026/basic/lecture-04-concurrency-foundations"
+         :lecture-html "index.html"
+         :lecture-source "lesson.md"
          :lab-dir "archive/work-in-progress/materials/2026/basic/lab-05-concurrency-foundations"
          :hw-a "homeworks/2026/introductory/pair-05-concurrency/hw-a-executable/README.md"
          :hw-b "homeworks/2026/introductory/pair-05-concurrency/hw-b-library/README.md"
