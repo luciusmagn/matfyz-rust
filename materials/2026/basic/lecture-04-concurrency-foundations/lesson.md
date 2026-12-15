@@ -228,7 +228,7 @@ fn main() {
 
 ## Channels
 
-- We send values between threads instead of mutating the same value
+- A lot of shared state can be eliminated by using channels
 - In `std::sync::mpsc`, we can clone the sender for multiple producers. There is one receiver
 - We pass the value to `send` by ownership. If the receiver has been dropped, we get the unsent value back in `SendError<T>`
 
@@ -270,78 +270,33 @@ fn main() {
 - `recv` waits if the queue is empty and a sender still exists
 - We receive any buffered values first. Once all senders are dropped and the queue is empty, `recv` returns `Err`
 
-## Sender lifetime
-
-```{.rust .runnable data-output="[42]"}
-use std::{sync::mpsc, thread};
-fn main() {
-    let (tx, rx) = mpsc::channel();
-    let copy = tx.clone();
-    let worker = thread::spawn(move || copy.send(42).unwrap());
-    drop(tx);
-    let values: Vec<_> = rx.into_iter().collect();
-    worker.join().unwrap();
-    println!("{values:?}");
-}
-```
-
-## A sender left in `main`
-
-- The worker drops `copy` when it returns
-- Without `drop(tx)`, the receiver would wait for another value after receiving `42`. The original sender would still be alive
-
 ## Bounded channels
 
 - With `channel()`, the queue is unbounded, so a fast producer can use up memory
 - With `sync_channel(n)`, a sender waits if all `n` slots are full. This is backpressure
 - With `sync_channel(0)`, a send waits for a receive to take the value
 
+## Asynchronous programming {#asynchronous-programming data-preview="true"}
+
+- When a task has to wait, we can pause it and do other work on the same thread
+- Request A sends a database query. While it waits for the reply, we can start handling request B
+- When the reply arrives, we can pick up request A where we left off
+
 ## Blocking and suspension
 
 - If we call `recv` on an empty standard channel with live senders, the calling thread blocks
-- If an async task suspends while waiting for I/O, the executor can run another task on the same thread
-- A blocking call inside an async task still blocks the executor thread that runs it
+- When an async task suspends, another task can use that thread
+- A blocking call still blocks the thread even if we make it from an async task
 
-## Futures from `async fn`
+## `async fn` and `.await` {#async-await data-preview="true"}
 
-```{.rust .runnable data-output="future created"}
-async fn work() {
-    println!("work started");
-}
-
-fn main() {
-    let future = work();
-    println!("future created");
-    drop(future);
+```rust
+async fn print_name(db: &Database, id: u64) {
+    let name = db.fetch_name(id).await;
+    println!("{name}");
 }
 ```
 
-- Calling `work()` creates a future. We do not run the function body until we poll the future
-
-## Polling and wakeups
-
-- We poll a future by calling `Future::poll`. We get `Poll::Ready(value)` when the result is available
-- If we get `Poll::Pending`, we need a wakeup so the executor knows to poll again
-- The future can register the `Waker` from the poll context with the operation it is waiting for
-
-## Suspension at `.await`
-
-- At `.await`, we poll the future we are waiting for. If it is ready, we continue with the result
-- If it is pending, the surrounding future suspends at that point and returns `Pending`
-- We keep the locals that we need after `.await` in the future so we can resume from that point
-
-## Ready and pending futures {#async-poll data-preview="true"}
-
-```{.rust .runnable data-output="Ready(42) Pending"}
-use std::future::{Future, pending, ready};
-use std::{pin::pin, task::{Context, Waker}};
-fn main() {
-    let mut done = pin!(async { ready(6).await * 7 });
-    let mut waiting = pin!(async { pending::<i32>().await });
-    let mut cx = Context::from_waker(Waker::noop());
-    print!("{:?} ", done.as_mut().poll(&mut cx));
-    println!("{:?}", waiting.as_mut().poll(&mut cx));
-}
-```
-
-- We poll both futures once by hand. `pending()` is a test future that always returns `Pending`
+- Here, `fetch_name` is an async database call
+- Calling `print_name` creates a future without running the function body
+- At `.await`, we continue with the result if it's ready. Otherwise the task pauses until it can continue

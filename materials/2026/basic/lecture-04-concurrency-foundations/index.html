@@ -286,8 +286,7 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb11-1"
 <section id="channels" class="level2">
 <h2>Channels</h2>
 <ul>
-<li>We send values between threads instead of mutating the same
-value</li>
+<li>A lot of shared state can be eliminated by using channels</li>
 <li>In <code>std::sync::mpsc</code>, we can clone the sender for
 multiple producers. There is one receiver</li>
 <li>We pass the value to <code>send</code> by ownership. If the receiver
@@ -335,29 +334,6 @@ exists</li>
 and the queue is empty, <code>recv</code> returns <code>Err</code></li>
 </ul>
 </section>
-<section id="sender-lifetime" class="level2">
-<h2>Sender lifetime</h2>
-<div class="sourceCode" id="cb14" data-output="[42]"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> copy <span class="op">=</span> tx<span class="op">.</span>clone()<span class="op">;</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> copy<span class="op">.</span>send(<span class="dv">42</span>)<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    drop(tx)<span class="op">;</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> values<span class="op">:</span> <span class="dt">Vec</span><span class="op">&lt;</span>_<span class="op">&gt;</span> <span class="op">=</span> rx<span class="op">.</span>into_iter()<span class="op">.</span>collect()<span class="op">;</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{values:?}&quot;</span>)<span class="op">;</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-</section>
-<section id="a-sender-left-in-main" class="level2">
-<h2>A sender left in <code>main</code></h2>
-<ul>
-<li>The worker drops <code>copy</code> when it returns</li>
-<li>Without <code>drop(tx)</code>, the receiver would wait for another
-value after receiving <code>42</code>. The original sender would still
-be alive</li>
-</ul>
-</section>
 <section id="bounded-channels" class="level2">
 <h2>Bounded channels</h2>
 <ul>
@@ -369,71 +345,42 @@ producer can use up memory</li>
 take the value</li>
 </ul>
 </section>
+<section id="asynchronous-programming" class="level2"
+data-preview="true">
+<h2 data-preview="true">Asynchronous programming</h2>
+<ul>
+<li>When a task has to wait, we can pause it and do other work on the
+same thread</li>
+<li>Request A sends a database query. While it waits for the reply, we
+can start handling request B</li>
+<li>When the reply arrives, we can pick up request A where we left
+off</li>
+</ul>
+</section>
 <section id="blocking-and-suspension" class="level2">
 <h2>Blocking and suspension</h2>
 <ul>
 <li>If we call <code>recv</code> on an empty standard channel with live
 senders, the calling thread blocks</li>
-<li>If an async task suspends while waiting for I/O, the executor can
-run another task on the same thread</li>
-<li>A blocking call inside an async task still blocks the executor
-thread that runs it</li>
+<li>When an async task suspends, another task can use that thread</li>
+<li>A blocking call still blocks the thread even if we make it from an
+async task</li>
 </ul>
 </section>
-<section id="futures-from-async-fn" class="level2">
-<h2>Futures from <code>async fn</code></h2>
-<div class="sourceCode" id="cb15" data-output="future created"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> work() <span class="op">{</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;work started&quot;</span>)<span class="op">;</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> future <span class="op">=</span> work()<span class="op">;</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;future created&quot;</span>)<span class="op">;</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    drop(future)<span class="op">;</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<section id="async-await" class="level2" data-preview="true">
+<h2 data-preview="true"><code>async fn</code> and
+<code>.await</code></h2>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> print_name(db<span class="op">:</span> <span class="op">&amp;</span>Database<span class="op">,</span> id<span class="op">:</span> <span class="dt">u64</span>) <span class="op">{</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> name <span class="op">=</span> db<span class="op">.</span>fetch_name(id)<span class="op">.</span><span class="kw">await</span><span class="op">;</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{name}&quot;</span>)<span class="op">;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>Calling <code>work()</code> creates a future. We do not run the
-function body until we poll the future</li>
-</ul>
-</section>
-<section id="polling-and-wakeups" class="level2">
-<h2>Polling and wakeups</h2>
-<ul>
-<li>We poll a future by calling <code>Future::poll</code>. We get
-<code>Poll::Ready(value)</code> when the result is available</li>
-<li>If we get <code>Poll::Pending</code>, we need a wakeup so the
-executor knows to poll again</li>
-<li>The future can register the <code>Waker</code> from the poll context
-with the operation it is waiting for</li>
-</ul>
-</section>
-<section id="suspension-at-.await" class="level2">
-<h2>Suspension at <code>.await</code></h2>
-<ul>
-<li>At <code>.await</code>, we poll the future we are waiting for. If it
-is ready, we continue with the result</li>
-<li>If it is pending, the surrounding future suspends at that point and
-returns <code>Pending</code></li>
-<li>We keep the locals that we need after <code>.await</code> in the
-future so we can resume from that point</li>
-</ul>
-</section>
-<section id="async-poll" class="level2" data-preview="true">
-<h2 data-preview="true">Ready and pending futures</h2>
-<div class="sourceCode" id="cb16" data-output="Ready(42) Pending"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::future::</span><span class="op">{</span><span class="bu">Future</span><span class="op">,</span> pending<span class="op">,</span> ready<span class="op">};</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">pin::</span>pin<span class="op">,</span> <span class="pp">task::</span><span class="op">{</span>Context<span class="op">,</span> Waker<span class="op">}};</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> done <span class="op">=</span> <span class="pp">pin!</span>(<span class="kw">async</span> <span class="op">{</span> ready(<span class="dv">6</span>)<span class="op">.</span><span class="kw">await</span> <span class="op">*</span> <span class="dv">7</span> <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> waiting <span class="op">=</span> <span class="pp">pin!</span>(<span class="kw">async</span> <span class="op">{</span> <span class="pp">pending::</span><span class="op">&lt;</span><span class="dt">i32</span><span class="op">&gt;</span>()<span class="op">.</span><span class="kw">await</span> <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> cx <span class="op">=</span> <span class="pp">Context::</span>from_waker(<span class="pp">Waker::</span>noop())<span class="op">;</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="pp">print!</span>(<span class="st">&quot;{:?} &quot;</span><span class="op">,</span> done<span class="op">.</span>as_mut()<span class="op">.</span>poll(<span class="op">&amp;</span><span class="kw">mut</span> cx))<span class="op">;</span></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{:?}&quot;</span><span class="op">,</span> waiting<span class="op">.</span>as_mut()<span class="op">.</span>poll(<span class="op">&amp;</span><span class="kw">mut</span> cx))<span class="op">;</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<ul>
-<li>We poll both futures once by hand. <code>pending()</code> is a test
-future that always returns <code>Pending</code></li>
+<li>Here, <code>fetch_name</code> is an async database call</li>
+<li>Calling <code>print_name</code> creates a future without running the
+function body</li>
+<li>At <code>.await</code>, we continue with the result if it’s ready.
+Otherwise the task pauses until it can continue</li>
 </ul>
 </section>
 </section>

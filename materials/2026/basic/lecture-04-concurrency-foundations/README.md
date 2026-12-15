@@ -11,7 +11,7 @@ The lecture follows Traits, generics and iterators. It covers about 70 minutes, 
 | `Send`, `Sync`, `Rc` and `Arc` | 13 |
 | `Mutex`, `RwLock` and `Condvar` | 17 |
 | Channels, shutdown and backpressure | 13 |
-| Futures, polling and `.await` | 15 |
+| Asynchronous programming, futures and `.await` | 15 |
 
 ## Editing and building
 
