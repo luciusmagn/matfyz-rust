@@ -26,23 +26,33 @@ class="title-language">Concurrency</span></h2>
 data-preview="true">
 <h2 data-preview="true">Concurrency and parallelism</h2>
 <ul>
-<li>Work is concurrent if several tasks can be in progress at once</li>
-<li>Work is parallel if several tasks execute at the same instant</li>
+<li>Concurrency: several tasks can be in progress at once</li>
+<li>Parallelism: several tasks execute at the same instant</li>
 </ul>
+<p>Rust can do both, usually both at once</p>
 </section>
 <section id="thread-creation" class="level2" data-preview="true">
 <h2 data-preview="true">Thread creation and joining</h2>
 <div class="sourceCode" id="cb1" data-output="42"><pre
 class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">6</span> <span class="op">*</span> <span class="dv">7</span>)<span class="op">;</span></span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">6</span> <span class="op">*</span> <span class="dv">7</span>)<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We call <code>join</code> on the <code>JoinHandle</code> to wait for
-the result</li>
-<li>Dropping the handle detaches the worker. Returning from
-<code>main</code> ends the process</li>
+<li><code>spawn</code> returns a <code>JoinHandle</code></li>
+<li>We use <code>join</code> to wait for the worker and retrieve the
+result</li>
+</ul>
+</section>
+<section id="detached-threads" class="level2">
+<h2>Detached threads</h2>
+<ul>
+<li>If we drop the handle without joining, the thread is detached and
+can run on its own</li>
+<li>The process ends when <code>main</code> returns, even if some
+threads have not finished</li>
 </ul>
 </section>
 <section id="spawn-bounds" class="level2" data-preview="true">
@@ -53,28 +63,40 @@ class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    F<span class="op">:</span> <span class="bu">FnOnce</span>() <span class="op">-&gt;</span> T <span class="op">+</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    T<span class="op">:</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span></code></pre></div>
 <ul>
-<li>The worker calls the closure once and may consume the captures</li>
-<li>Both the closure and the result need <code>Send</code> to cross the
-thread boundary</li>
-<li>Both must satisfy <code>'static</code> because the worker can
-outlive the caller</li>
+<li>The worker calls the closure once, so it may consume the
+captures</li>
+<li>Both the closure and the result cross a thread boundary, so both
+need <code>Send</code></li>
+<li>The worker can outlive the caller. The closure and the result must
+satisfy <code>'static</code></li>
 </ul>
 </section>
 <section id="borrowed-captures" class="level2">
 <h2>Borrowed captures</h2>
 <div class="sourceCode" id="cb3" data-error="E0373"><pre
 class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>The closure borrows <code>word</code>, so it fails the
-<code>'static</code> bound even if we call <code>join</code> next</li>
-<li>If <code>T: 'static</code>, a value of type <code>T</code> can
-outlive the scope that created it</li>
+<li>The closure borrows the local <code>word</code> because
+<code>len</code> only needs <code>&amp;self</code></li>
 </ul>
+</section>
+<section id="capture-lifetimes" class="level2">
+<h2>Capture lifetimes</h2>
+<ul>
+<li>The closure must satisfy the <code>'static</code> bound even if we
+plan to call <code>join</code> next</li>
+<li>If <code>T: 'static</code>, a value of type <code>T</code> can
+outlive the scope that created it. We can still drop the value as
+usual</li>
+</ul>
+<p>All of these generally force us to use the <code>move</code> keyword
+we mentioned last lecture</p>
 </section>
 <section id="captures-by-value" class="level2">
 <h2>Captures by value</h2>
@@ -164,8 +186,8 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb8-1">
 <span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {word}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
 <span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We can share the same allocation across threads if the value is
-<code>Send + Sync</code></li>
+<li>With <code>Arc::clone</code>, we get another owner of the same
+allocation</li>
 </ul>
 </section>
 <section id="reference-counting-in-rct-and-arct" class="level2">
@@ -174,8 +196,10 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb8-1">
 <ul>
 <li>We use <code>Rc&lt;T&gt;</code> for shared ownership within one
 thread</li>
-<li>We use <code>Arc&lt;T&gt;</code> across threads because the
-reference count is atomic</li>
+<li><code>Arc</code> uses an atomic reference count, so threads can
+update the count concurrently</li>
+<li>To send or share an <code>Arc&lt;T&gt;</code> across threads, we
+also need <code>T: Send + Sync</code></li>
 <li>The atomic operations protect the count. We need separate
 synchronization if the owners want to mutate <code>T</code></li>
 </ul>
@@ -189,7 +213,7 @@ synchronization if the owners want to mutate <code>T</code></li>
 <li>A mutex can give each thread exclusive access to a value, one at a
 time</li>
 <li>We use <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> if the threads need to
-own the same mutex</li>
+own the same mutex.</li>
 </ul>
 </section>
 <section id="shared-counter" class="level2" data-preview="true">

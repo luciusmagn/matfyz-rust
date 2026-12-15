@@ -14,21 +14,29 @@ NPRG082 · winter 2026/27
 
 ## Concurrency and parallelism {#concurrency-and-parallelism data-preview="true"}
 
-- Work is concurrent if several tasks can be in progress at once
-- Work is parallel if several tasks execute at the same instant
+- Concurrency: several tasks can be in progress at once
+- Parallelism: several tasks execute at the same instant
+
+Rust can do both, usually both at once
 
 ## Thread creation and joining {#thread-creation data-preview="true"}
 
 ```{.rust .runnable data-output="42"}
 use std::thread;
+
 fn main() {
     let worker = thread::spawn(|| 6 * 7);
     println!("{}", worker.join().unwrap());
 }
 ```
 
-- We call `join` on the `JoinHandle` to wait for the result
-- Dropping the handle detaches the worker. Returning from `main` ends the process
+- `spawn` returns a `JoinHandle`
+- We use `join` to wait for the worker and retrieve the result
+
+## Detached threads
+
+- If we drop the handle without joining, the thread is detached and can run on its own
+- The process ends when `main` returns, even if some threads have not finished
 
 ## Trait bounds on `spawn` {#spawn-bounds data-preview="true"}
 
@@ -39,14 +47,15 @@ where
     T: Send + 'static,
 ```
 
-- The worker calls the closure once and may consume the captures
-- Both the closure and the result need `Send` to cross the thread boundary
-- Both must satisfy `'static` because the worker can outlive the caller
+- The worker calls the closure once, so it may consume the captures
+- Both the closure and the result cross a thread boundary, so both need `Send`
+- The worker can outlive the caller. The closure and the result must satisfy `'static`
 
 ## Borrowed captures
 
 ```{.rust .runnable data-error="E0373"}
 use std::thread;
+
 fn main() {
     let word = String::from("rust");
     let worker = thread::spawn(|| word.len());
@@ -54,8 +63,14 @@ fn main() {
 }
 ```
 
-- The closure borrows `word`, so it fails the `'static` bound even if we call `join` next
-- If `T: 'static`, a value of type `T` can outlive the scope that created it
+- The closure borrows the local `word` because `len` only needs `&self`
+
+## Capture lifetimes
+
+- The closure must satisfy the `'static` bound even if we plan to call `join` next
+- If `T: 'static`, a value of type `T` can outlive the scope that created it. We can still drop the value as usual
+
+All of these generally force us to use the `move` keyword we mentioned last lecture
 
 ## Captures by value
 
@@ -135,19 +150,20 @@ fn main() {
 }
 ```
 
-- We can share the same allocation across threads if the value is `Send + Sync`
+- With `Arc::clone`, we get another owner of the same allocation
 
 ## Reference counting in `Rc<T>` and `Arc<T>`
 
 - We use `Rc<T>` for shared ownership within one thread
-- We use `Arc<T>` across threads because the reference count is atomic
+- `Arc` uses an atomic reference count, so threads can update the count concurrently
+- To send or share an `Arc<T>` across threads, we also need `T: Send + Sync`
 - The atomic operations protect the count. We need separate synchronization if the owners want to mutate `T`
 
 ## Shared ownership and mutation
 
 - Through a shared `Arc<T>`, we get `&T`. Several owners cannot each take `&mut T`
 - A mutex can give each thread exclusive access to a value, one at a time
-- We use `Arc<Mutex<T>>` if the threads need to own the same mutex
+- We use `Arc<Mutex<T>>` if the threads need to own the same mutex.
 
 ## A shared counter {#shared-counter data-preview="true"}
 
