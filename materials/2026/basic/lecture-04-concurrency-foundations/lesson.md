@@ -14,61 +14,23 @@ NPRG082 · winter 2026/27
 
 ## Concurrency and parallelism {#concurrency-and-parallelism data-preview="true"}
 
-```text
-                   time →
-One core           A1  B1  A2  B2
-
-Two cores          A1  A2
-                   B1  B2
-```
-
 - Work is concurrent if several tasks can be in progress at once
-- Work runs in parallel if several tasks execute at the same instant
-- A single core can run concurrent tasks by switching between them
-
-## Thread scheduling
-
-- Threads in a process share an address space and have separate stacks
-- The operating system decides which threads run and when
-- Steps within one thread are ordered. Without synchronization, the order between threads can vary
+- Work is parallel if several tasks execute at the same instant
 
 ## Thread creation and joining {#thread-creation data-preview="true"}
 
 ```{.rust .runnable data-output="42"}
 use std::thread;
-
 fn main() {
     let worker = thread::spawn(|| 6 * 7);
-    let answer = worker.join().unwrap();
-    println!("{answer}");
+    println!("{}", worker.join().unwrap());
 }
 ```
 
-- We get a `JoinHandle` from `spawn`
-- We call `join` to wait for the worker and receive the result
+- We call `join` on the `JoinHandle` to wait for the result
+- Dropping the handle detaches the worker. Returning from `main` ends the process
 
-## Thread completion
-
-- If the worker returns, we get `Ok(value)` from `join`. If it panics and unwinds, we get `Err(payload)`
-- If we drop the handle without joining, the thread is detached and can run on its own
-- The process ends when `main` returns, even if some threads have not finished
-
-## Overlapping work
-
-```{.rust .runnable data-output="41"}
-use std::thread;
-
-fn main() {
-    let a = thread::spawn(|| 4 * 4);
-    let b = thread::spawn(|| 5 * 5);
-    println!("{}", a.join().unwrap() + b.join().unwrap());
-}
-```
-
-- Both threads are started before either `join`
-- We collect `a` before `b`. Either worker may finish first
-
-## Bounds on `spawn` {#spawn-bounds data-preview="true"}
+## Trait bounds on `spawn` {#spawn-bounds data-preview="true"}
 
 ```rust
 pub fn spawn<F, T>(f: F) -> JoinHandle<T>
@@ -77,15 +39,14 @@ where
     T: Send + 'static,
 ```
 
-- The worker calls the closure once, so it may consume the captures
-- Both the closure and the result cross a thread boundary, so both need `Send`
-- The worker can outlive the caller. The closure and the result must satisfy `'static`
+- The worker calls the closure once and may consume the captures
+- Both the closure and the result need `Send` to cross the thread boundary
+- Both must satisfy `'static` because the worker can outlive the caller
 
 ## Borrowed captures
 
 ```{.rust .runnable data-error="E0373"}
 use std::thread;
-
 fn main() {
     let word = String::from("rust");
     let worker = thread::spawn(|| word.len());
@@ -93,8 +54,8 @@ fn main() {
 }
 ```
 
-- The closure borrows the local `word` because `len` only needs `&self`
-- The closure must satisfy the `'static` bound even if we plan to call `join` next
+- The closure borrows `word`, so it fails the `'static` bound even if we call `join` next
+- If `T: 'static`, a value of type `T` can outlive the scope that created it
 
 ## Captures by value
 
@@ -110,11 +71,6 @@ fn main() {
 
 - With `move`, the closure owns the `String`
 
-## The `'static` bound
-
-- If `T: 'static`, a value of type `T` can outlive the scope that created it. We can still drop the value as usual
-- If we capture a reference by value, we move or copy the reference. The data still belong to the same owner
-
 ## Scoped threads {#scoped-threads data-preview="true"}
 
 ```{.rust .runnable data-output="4 rust"}
@@ -129,30 +85,8 @@ fn main() {
 }
 ```
 
-- The worker can borrow `word` because it must finish before the scope returns
-
-## Disjoint mutable borrows
-
-```{.rust .runnable data-output="[11, 2, 23, 4]"}
-use std::thread;
-fn main() {
-    let mut nums = [1, 2, 3, 4];
-    let (left, right) = nums.split_at_mut(2);
-    thread::scope(|s| {
-        s.spawn(|| left[0] += 10);
-        s.spawn(|| right[0] += 20);
-    });
-    println!("{nums:?}");
-}
-```
-
-- We give two threads exclusive access to different parts of `nums`
-
-## Implicit joins
-
-- In the slice example, we discard both scoped join handles
-- Before returning from `scope`, Rust joins all threads that we did not join ourselves
-- If an automatically joined thread panics, `scope` panics too
+- The worker can borrow `word` because the scoped threads must
+  finish before the scope returns
 
 ## `Send` and `Sync`
 
@@ -160,15 +94,29 @@ fn main() {
 - `T: Sync` means we can share `&T` between threads. In other words, `&T: Send`
 - `Send` and `Sync` are auto traits. For ordinary structs, the fields determine whether the struct implements them
 
+## Shared ownership with `Rc<T>` {#rc data-preview="true"}
+
+```{.rust .runnable data-output="4 rust"}
+use std::rc::Rc;
+fn main() {
+    let word = Rc::new(String::from("rust"));
+    let other = Rc::clone(&word);
+    drop(word);
+    println!("{} {other}", other.len());
+}
+```
+
+- We clone the pointer, not the `String`. When we drop the last strong owner, we drop the `String`
+
 ## `Rc<T>` across threads
 
 ```{.rust .runnable data-error="E0277"}
 use std::{rc::Rc, thread};
 fn main() {
-    let n = Rc::new(42);
-    let other = Rc::clone(&n);
-    let worker = thread::spawn(move || *other);
-    println!("{} {n}", worker.join().unwrap());
+    let word = Rc::new(String::from("rust"));
+    let other = Rc::clone(&word);
+    let worker = thread::spawn(move || other.len());
+    println!("{} {word}", worker.join().unwrap());
 }
 ```
 
@@ -187,19 +135,19 @@ fn main() {
 }
 ```
 
-- With `Arc::clone`, we get another owner of the same allocation
+- We can share the same allocation across threads if the value is `Send + Sync`
 
-## The bounds on `Arc<T>`
+## Reference counting in `Rc<T>` and `Arc<T>`
 
-- `Arc` uses an atomic reference count, so threads can update the count concurrently
-- To send or share an `Arc<T>` across threads, we also need `T: Send + Sync`
-- We cannot share an `Arc<RefCell<T>>` between threads because `RefCell<T>` is not `Sync`
+- We use `Rc<T>` for shared ownership within one thread
+- We use `Arc<T>` across threads because the reference count is atomic
+- The atomic operations protect the count. We need separate synchronization if the owners want to mutate `T`
 
 ## Shared ownership and mutation
 
 - Through a shared `Arc<T>`, we get `&T`. Several owners cannot each take `&mut T`
 - A mutex can give each thread exclusive access to a value, one at a time
-- We use `Arc<Mutex<T>>` if the threads need to own the same mutex. Scoped threads can instead share a reference to a mutex
+- We use `Arc<Mutex<T>>` if the threads need to own the same mutex
 
 ## A shared counter {#shared-counter data-preview="true"}
 
@@ -218,51 +166,49 @@ fn main() {
 }
 ```
 
-## Lock guards
+## Shared reads and exclusive writes
 
-```{.rust .runnable data-output="1"}
-use std::sync::Mutex;
+- With an `RwLock<T>`, several threads can hold read guards at the same time
+- We can acquire a write guard once all other guards have been dropped
+- We get `&T` from a read guard and can get `&mut T` from a write guard
 
+## Read and write guards {#rwlock data-preview="true"}
+
+```{.rust .runnable data-output="42 true"}
+use std::sync::RwLock;
 fn main() {
-    let count = Mutex::new(0);
-    let snapshot = {
-        let mut guard = count.lock().unwrap();
-        *guard += 1;
-        *guard
-    };
-    println!("{snapshot}");
+    let lock = RwLock::new(42);
+    let read = lock.read().unwrap();
+    let other = lock.try_read().unwrap();
+    println!("{} {}", *other, lock.try_write().is_err());
+    drop((read, other));
+    *lock.write().unwrap() += 1;
+    assert_eq!(*lock.read().unwrap(), 43);
 }
 ```
 
-## Critical sections
+## Waiting for a condition
 
-- We get a `MutexGuard` after taking the lock. The lock is released when the guard is dropped
-- A critical section is the code that runs while we hold a lock
-- Operations that must be indivisible belong in the same critical section. A check under one lock acquisition and an update under another can race
-- We can copy out what we need and release the lock before slow work such as I/O
+- We check the shared state while we hold the mutex
+- `wait_while` releases the mutex as part of waiting. We hold the mutex again before we check the state
+- We check the state before waiting and after every wakeup. A notification can arrive early, and a thread can wake without one
 
-## Data races and logic races
+## A readiness flag {#condvar data-preview="true"}
 
-- A data race occurs if two threads access the same memory without synchronization, at least one access is a write and at least one is non-atomic
-- Safe Rust rules out data races. We can still write logic that gives the wrong answer for some schedules
-
-## A check followed by an update
-
-- The balance is 10. Two threads each want to withdraw 8
-- Both threads see 10 if they check the balance before either updates it. If they each subtract 8, the balance becomes −6
-- With a lock around each access, there is no data race. To fix the logic race, we hold the lock across both the check and the update
-
-## Deadlock and lock order {#deadlock data-preview="true"}
-
-```text
-Thread A                    Thread B
-takes left                  takes right
-waits for right             waits for left
+```{.rust .runnable}
+use std::{sync::{Condvar, Mutex}, thread};
+fn main() {
+    let (ready, cv) = (Mutex::new(false), Condvar::new());
+    thread::scope(|s| {
+        s.spawn(|| {
+            *ready.lock().unwrap() = true;
+            cv.notify_one();
+        });
+        let guard = ready.lock().unwrap();
+        assert!(*cv.wait_while(guard, |r| !*r).unwrap());
+    });
+}
 ```
-
-- Neither thread can continue because each waits for a lock held by the other
-- If both threads always acquire `left` before `right`, this cycle is impossible
-- We can also release a lock before `join` if the worker needs that lock to finish
 
 ## Channels
 
@@ -270,7 +216,7 @@ waits for right             waits for left
 - In `std::sync::mpsc`, we can clone the sender for multiple producers. There is one receiver
 - We pass the value to `send` by ownership. If the receiver has been dropped, we get the unsent value back in `SendError<T>`
 
-## An owned message {#owned-message data-preview="true"}
+## Messages {#owned-message data-preview="true"}
 
 ```{.rust .runnable data-output="rust"}
 use std::{sync::mpsc, thread};
@@ -306,7 +252,7 @@ fn main() {
 ## The end of a channel
 
 - `recv` waits if the queue is empty and a sender still exists
-- We receive any buffered values first. Once all senders are dropped and the queue is empty, `recv` returns `Err` and iteration ends
+- We receive any buffered values first. Once all senders are dropped and the queue is empty, `recv` returns `Err`
 
 ## Sender lifetime
 
@@ -334,37 +280,52 @@ fn main() {
 - With `sync_channel(n)`, a sender waits if all `n` slots are full. This is backpressure
 - With `sync_channel(0)`, a send waits for a receive to take the value
 
-## Receive and join order
+## Blocking and suspension
 
-```text
-Main thread                 Worker
-calls join                  calls send
-waits for worker            waits for receive
-```
+- If we call `recv` on an empty standard channel with live senders, the calling thread blocks
+- If an async task suspends while waiting for I/O, the executor can run another task on the same thread
+- A blocking call inside an async task still blocks the executor thread that runs it
 
-- Here the channel has no buffer. The main thread would have to receive before it could join the worker
-- A bounded channel with a full queue can cause the same cycle
+## Futures from `async fn`
 
-## Input order and arrival order
+```{.rust .runnable data-output="future created"}
+async fn work() {
+    println!("work started");
+}
 
-- We receive messages from one producer in the order that it sent them
-- With several producers, the order between producers depends on how the threads run
-- We can send `(index, result)` and collect the pairs into a `BTreeMap`. We then read the results in key order
-
-## Results in input order {#ordered-results data-preview="true"}
-
-```{.rust .runnable data-output="{0: 9, 1: 1, 2: 4}"}
-use std::{collections::BTreeMap, sync::mpsc, thread};
 fn main() {
-    let (tx, rx) = mpsc::channel();
-    thread::scope(move |s| {
-        for (i, n) in [3, 1, 2].into_iter().enumerate() {
-            let tx = tx.clone();
-            s.spawn(move || tx.send((i, n * n)).unwrap());
-        }
-    });
-    println!("{:?}", BTreeMap::from_iter(rx));
+    let future = work();
+    println!("future created");
+    drop(future);
 }
 ```
 
-<!-- We use an unbounded channel so the workers can send before main receives. -->
+- Calling `work()` creates a future. We do not run the function body until we poll the future
+
+## Polling and wakeups
+
+- We poll a future by calling `Future::poll`. We get `Poll::Ready(value)` when the result is available
+- If we get `Poll::Pending`, we need a wakeup so the executor knows to poll again
+- The future can register the `Waker` from the poll context with the operation it is waiting for
+
+## Suspension at `.await`
+
+- At `.await`, we poll the future we are waiting for. If it is ready, we continue with the result
+- If it is pending, the surrounding future suspends at that point and returns `Pending`
+- We keep the locals that we need after `.await` in the future so we can resume from that point
+
+## Ready and pending futures {#async-poll data-preview="true"}
+
+```{.rust .runnable data-output="Ready(42) Pending"}
+use std::future::{Future, pending, ready};
+use std::{pin::pin, task::{Context, Waker}};
+fn main() {
+    let mut done = pin!(async { ready(6).await * 7 });
+    let mut waiting = pin!(async { pending::<i32>().await });
+    let mut cx = Context::from_waker(Waker::noop());
+    print!("{:?} ", done.as_mut().poll(&mut cx));
+    println!("{:?}", waiting.as_mut().poll(&mut cx));
+}
+```
+
+- We poll both futures once by hand. `pending()` is a test future that always returns `Pending`

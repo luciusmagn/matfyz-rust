@@ -7,10 +7,11 @@ The lecture follows Traits, generics and iterators. It covers about 70 minutes, 
 
 | Topic | Minutes |
 | --- | ---: |
-| Thread scheduling, `spawn`, `move` and scoped borrows | 15 |
-| `Send`, `Sync` and shared ownership | 15 |
-| Mutexes, critical sections and deadlock | 20 |
-| Channels, shutdown and result ordering | 20 |
+| `spawn`, `move` and scoped borrows | 12 |
+| `Send`, `Sync`, `Rc` and `Arc` | 13 |
+| `Mutex`, `RwLock` and `Condvar` | 17 |
+| Channels, shutdown and backpressure | 13 |
+| Futures, polling and `.await` | 15 |
 
 ## Editing and building
 

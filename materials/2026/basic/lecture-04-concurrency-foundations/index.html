@@ -25,174 +25,87 @@ class="title-language">Concurrency</span></h2>
 <section id="concurrency-and-parallelism" class="level2"
 data-preview="true">
 <h2 data-preview="true">Concurrency and parallelism</h2>
-<pre class="text"><code>                   time →
-One core           A1  B1  A2  B2
-
-Two cores          A1  A2
-                   B1  B2</code></pre>
 <ul>
 <li>Work is concurrent if several tasks can be in progress at once</li>
-<li>Work runs in parallel if several tasks execute at the same
-instant</li>
-<li>A single core can run concurrent tasks by switching between
-them</li>
-</ul>
-</section>
-<section id="thread-scheduling" class="level2">
-<h2>Thread scheduling</h2>
-<ul>
-<li>Threads in a process share an address space and have separate
-stacks</li>
-<li>The operating system decides which threads run and when</li>
-<li>Steps within one thread are ordered. Without synchronization, the
-order between threads can vary</li>
+<li>Work is parallel if several tasks execute at the same instant</li>
 </ul>
 </section>
 <section id="thread-creation" class="level2" data-preview="true">
 <h2 data-preview="true">Thread creation and joining</h2>
-<div class="sourceCode" id="cb2" data-output="42"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">6</span> <span class="op">*</span> <span class="dv">7</span>)<span class="op">;</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> answer <span class="op">=</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{answer}&quot;</span>)<span class="op">;</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb1" data-output="42"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">6</span> <span class="op">*</span> <span class="dv">7</span>)<span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We get a <code>JoinHandle</code> from <code>spawn</code></li>
-<li>We call <code>join</code> to wait for the worker and receive the
-result</li>
-</ul>
-</section>
-<section id="thread-completion" class="level2">
-<h2>Thread completion</h2>
-<ul>
-<li>If the worker returns, we get <code>Ok(value)</code> from
-<code>join</code>. If it panics and unwinds, we get
-<code>Err(payload)</code></li>
-<li>If we drop the handle without joining, the thread is detached and
-can run on its own</li>
-<li>The process ends when <code>main</code> returns, even if some
-threads have not finished</li>
-</ul>
-</section>
-<section id="overlapping-work" class="level2">
-<h2>Overlapping work</h2>
-<div class="sourceCode" id="cb3" data-output="41"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> a <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">4</span> <span class="op">*</span> <span class="dv">4</span>)<span class="op">;</span></span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> b <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> <span class="dv">5</span> <span class="op">*</span> <span class="dv">5</span>)<span class="op">;</span></span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> a<span class="op">.</span>join()<span class="op">.</span>unwrap() <span class="op">+</span> b<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<ul>
-<li>Both threads are started before either <code>join</code></li>
-<li>We collect <code>a</code> before <code>b</code>. Either worker may
-finish first</li>
+<li>We call <code>join</code> on the <code>JoinHandle</code> to wait for
+the result</li>
+<li>Dropping the handle detaches the worker. Returning from
+<code>main</code> ends the process</li>
 </ul>
 </section>
 <section id="spawn-bounds" class="level2" data-preview="true">
-<h2 data-preview="true">Bounds on <code>spawn</code></h2>
-<div class="sourceCode" id="cb4"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> spawn<span class="op">&lt;</span>F<span class="op">,</span> T<span class="op">&gt;</span>(f<span class="op">:</span> F) <span class="op">-&gt;</span> JoinHandle<span class="op">&lt;</span>T<span class="op">&gt;</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    F<span class="op">:</span> <span class="bu">FnOnce</span>() <span class="op">-&gt;</span> T <span class="op">+</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    T<span class="op">:</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span></code></pre></div>
+<h2 data-preview="true">Trait bounds on <code>spawn</code></h2>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">pub</span> <span class="kw">fn</span> spawn<span class="op">&lt;</span>F<span class="op">,</span> T<span class="op">&gt;</span>(f<span class="op">:</span> F) <span class="op">-&gt;</span> JoinHandle<span class="op">&lt;</span>T<span class="op">&gt;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">where</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    F<span class="op">:</span> <span class="bu">FnOnce</span>() <span class="op">-&gt;</span> T <span class="op">+</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    T<span class="op">:</span> <span class="bu">Send</span> <span class="op">+</span> <span class="ot">&#39;static</span><span class="op">,</span></span></code></pre></div>
 <ul>
-<li>The worker calls the closure once, so it may consume the
-captures</li>
-<li>Both the closure and the result cross a thread boundary, so both
-need <code>Send</code></li>
-<li>The worker can outlive the caller. The closure and the result must
-satisfy <code>'static</code></li>
+<li>The worker calls the closure once and may consume the captures</li>
+<li>Both the closure and the result need <code>Send</code> to cross the
+thread boundary</li>
+<li>Both must satisfy <code>'static</code> because the worker can
+outlive the caller</li>
 </ul>
 </section>
 <section id="borrowed-captures" class="level2">
 <h2>Borrowed captures</h2>
-<div class="sourceCode" id="cb5" data-error="E0373"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb3" data-error="E0373"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>The closure borrows the local <code>word</code> because
-<code>len</code> only needs <code>&amp;self</code></li>
-<li>The closure must satisfy the <code>'static</code> bound even if we
-plan to call <code>join</code> next</li>
+<li>The closure borrows <code>word</code>, so it fails the
+<code>'static</code> bound even if we call <code>join</code> next</li>
+<li>If <code>T: 'static</code>, a value of type <code>T</code> can
+outlive the scope that created it</li>
 </ul>
 </section>
 <section id="captures-by-value" class="level2">
 <h2>Captures by value</h2>
-<div class="sourceCode" id="cb6" data-output="4"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb4" data-output="4"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>With <code>move</code>, the closure owns the
 <code>String</code></li>
 </ul>
 </section>
-<section id="the-static-bound" class="level2">
-<h2>The <code>'static</code> bound</h2>
-<ul>
-<li>If <code>T: 'static</code>, a value of type <code>T</code> can
-outlive the scope that created it. We can still drop the value as
-usual</li>
-<li>If we capture a reference by value, we move or copy the reference.
-The data still belong to the same owner</li>
-</ul>
-</section>
 <section id="scoped-threads" class="level2" data-preview="true">
 <h2 data-preview="true">Scoped threads</h2>
-<div class="sourceCode" id="cb7" data-output="4 rust"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> len <span class="op">=</span> <span class="pp">thread::</span>scope(<span class="op">|</span>s<span class="op">|</span> <span class="op">{</span></span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> worker <span class="op">=</span> s<span class="op">.</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>        worker<span class="op">.</span>join()<span class="op">.</span>unwrap()</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{len} {word}&quot;</span>)<span class="op">;</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb5" data-output="4 rust"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> len <span class="op">=</span> <span class="pp">thread::</span>scope(<span class="op">|</span>s<span class="op">|</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> worker <span class="op">=</span> s<span class="op">.</span>spawn(<span class="op">||</span> word<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        worker<span class="op">.</span>join()<span class="op">.</span>unwrap()</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{len} {word}&quot;</span>)<span class="op">;</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>The worker can borrow <code>word</code> because it must finish
-before the scope returns</li>
-</ul>
-</section>
-<section id="disjoint-mutable-borrows" class="level2">
-<h2>Disjoint mutable borrows</h2>
-<div class="sourceCode" id="cb8" data-output="[11, 2, 23, 4]"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span>thread<span class="op">;</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> nums <span class="op">=</span> [<span class="dv">1</span><span class="op">,</span> <span class="dv">2</span><span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="dv">4</span>]<span class="op">;</span></span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (left<span class="op">,</span> right) <span class="op">=</span> nums<span class="op">.</span>split_at_mut(<span class="dv">2</span>)<span class="op">;</span></span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="pp">thread::</span>scope(<span class="op">|</span>s<span class="op">|</span> <span class="op">{</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>        s<span class="op">.</span>spawn(<span class="op">||</span> left[<span class="dv">0</span>] <span class="op">+=</span> <span class="dv">10</span>)<span class="op">;</span></span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>        s<span class="op">.</span>spawn(<span class="op">||</span> right[<span class="dv">0</span>] <span class="op">+=</span> <span class="dv">20</span>)<span class="op">;</span></span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{nums:?}&quot;</span>)<span class="op">;</span></span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<ul>
-<li>We give two threads exclusive access to different parts of
-<code>nums</code></li>
-</ul>
-</section>
-<section id="implicit-joins" class="level2">
-<h2>Implicit joins</h2>
-<ul>
-<li>In the slice example, we discard both scoped join handles</li>
-<li>Before returning from <code>scope</code>, Rust joins all threads
-that we did not join ourselves</li>
-<li>If an automatically joined thread panics, <code>scope</code> panics
-too</li>
+<li>The worker can borrow <code>word</code> because the scoped threads
+must finish before the scope returns</li>
 </ul>
 </section>
 <section id="send-and-sync" class="level2">
@@ -207,16 +120,32 @@ ordinary structs, the fields determine whether the struct implements
 them</li>
 </ul>
 </section>
+<section id="rc" class="level2" data-preview="true">
+<h2 data-preview="true">Shared ownership with
+<code>Rc&lt;T&gt;</code></h2>
+<div class="sourceCode" id="cb6" data-output="4 rust"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::rc::</span>Rc<span class="op">;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">Rc::</span>new(<span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>))<span class="op">;</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> <span class="pp">Rc::</span>clone(<span class="op">&amp;</span>word)<span class="op">;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    drop(word)<span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {other}&quot;</span><span class="op">,</span> other<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li>We clone the pointer, not the <code>String</code>. When we drop the
+last strong owner, we drop the <code>String</code></li>
+</ul>
+</section>
 <section id="rct-across-threads" class="level2">
 <h2><code>Rc&lt;T&gt;</code> across threads</h2>
-<div class="sourceCode" id="cb9" data-error="E0277"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">rc::</span>Rc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> n <span class="op">=</span> <span class="pp">Rc::</span>new(<span class="dv">42</span>)<span class="op">;</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> <span class="pp">Rc::</span>clone(<span class="op">&amp;</span>n)<span class="op">;</span></span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">*</span>other)<span class="op">;</span></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {n}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb7" data-error="E0277"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">rc::</span>Rc<span class="op">,</span> thread<span class="op">};</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">Rc::</span>new(<span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>))<span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> <span class="pp">Rc::</span>clone(<span class="op">&amp;</span>word)<span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> other<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {word}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
 <li>Both owners would update the same reference count when dropped</li>
 <li>The count is not atomic, so <code>Rc&lt;T&gt;</code> is neither
@@ -226,29 +155,29 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb9-1">
 <section id="arc" class="level2" data-preview="true">
 <h2 data-preview="true">Shared ownership with
 <code>Arc&lt;T&gt;</code></h2>
-<div class="sourceCode" id="cb10" data-output="4 rust"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>Arc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">Arc::</span>new(<span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>))<span class="op">;</span></span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> <span class="pp">Arc::</span>clone(<span class="op">&amp;</span>word)<span class="op">;</span></span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> other<span class="op">.</span>len())<span class="op">;</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {word}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb8" data-output="4 rust"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>Arc<span class="op">,</span> thread<span class="op">};</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> <span class="pp">Arc::</span>new(<span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>))<span class="op">;</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> <span class="pp">Arc::</span>clone(<span class="op">&amp;</span>word)<span class="op">;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> other<span class="op">.</span>len())<span class="op">;</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {word}&quot;</span><span class="op">,</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>With <code>Arc::clone</code>, we get another owner of the same
-allocation</li>
+<li>We can share the same allocation across threads if the value is
+<code>Send + Sync</code></li>
 </ul>
 </section>
-<section id="the-bounds-on-arct" class="level2">
-<h2>The bounds on <code>Arc&lt;T&gt;</code></h2>
+<section id="reference-counting-in-rct-and-arct" class="level2">
+<h2>Reference counting in <code>Rc&lt;T&gt;</code> and
+<code>Arc&lt;T&gt;</code></h2>
 <ul>
-<li><code>Arc</code> uses an atomic reference count, so threads can
-update the count concurrently</li>
-<li>To send or share an <code>Arc&lt;T&gt;</code> across threads, we
-also need <code>T: Send + Sync</code></li>
-<li>We cannot share an <code>Arc&lt;RefCell&lt;T&gt;&gt;</code> between
-threads because <code>RefCell&lt;T&gt;</code> is not
-<code>Sync</code></li>
+<li>We use <code>Rc&lt;T&gt;</code> for shared ownership within one
+thread</li>
+<li>We use <code>Arc&lt;T&gt;</code> across threads because the
+reference count is atomic</li>
+<li>The atomic operations protect the count. We need separate
+synchronization if the owners want to mutate <code>T</code></li>
 </ul>
 </section>
 <section id="shared-ownership-and-mutation" class="level2">
@@ -260,87 +189,75 @@ threads because <code>RefCell&lt;T&gt;</code> is not
 <li>A mutex can give each thread exclusive access to a value, one at a
 time</li>
 <li>We use <code>Arc&lt;Mutex&lt;T&gt;&gt;</code> if the threads need to
-own the same mutex. Scoped threads can instead share a reference to a
-mutex</li>
+own the same mutex</li>
 </ul>
 </section>
 <section id="shared-counter" class="level2" data-preview="true">
 <h2 data-preview="true">A shared counter</h2>
-<div class="sourceCode" id="cb11" data-output="2"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span><span class="op">{</span>Arc<span class="op">,</span> Mutex<span class="op">},</span> thread<span class="op">};</span></span>
+<div class="sourceCode" id="cb9" data-output="2"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span><span class="op">{</span>Arc<span class="op">,</span> Mutex<span class="op">},</span> thread<span class="op">};</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> count <span class="op">=</span> <span class="pp">Arc::</span>new(<span class="pp">Mutex::</span>new(<span class="dv">0</span>))<span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> workers<span class="op">:</span> <span class="dt">Vec</span><span class="op">&lt;</span>_<span class="op">&gt;</span> <span class="op">=</span> (<span class="dv">0</span><span class="op">..</span><span class="dv">2</span>)<span class="op">.</span>map(<span class="op">|</span>_<span class="op">|</span> <span class="op">{</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> count <span class="op">=</span> <span class="pp">Arc::</span>clone(<span class="op">&amp;</span>count)<span class="op">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>            <span class="op">*</span>count<span class="op">.</span>lock()<span class="op">.</span>unwrap() <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span>)</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">.</span>collect()<span class="op">;</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> worker <span class="kw">in</span> workers <span class="op">{</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> <span class="op">*</span>count<span class="op">.</span>lock()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</section>
+<section id="shared-reads-and-exclusive-writes" class="level2">
+<h2>Shared reads and exclusive writes</h2>
+<ul>
+<li>With an <code>RwLock&lt;T&gt;</code>, several threads can hold read
+guards at the same time</li>
+<li>We can acquire a write guard once all other guards have been
+dropped</li>
+<li>We get <code>&amp;T</code> from a read guard and can get
+<code>&amp;mut T</code> from a write guard</li>
+</ul>
+</section>
+<section id="rwlock" class="level2" data-preview="true">
+<h2 data-preview="true">Read and write guards</h2>
+<div class="sourceCode" id="cb10" data-output="42 true"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::sync::</span>RwLock<span class="op">;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> lock <span class="op">=</span> <span class="pp">RwLock::</span>new(<span class="dv">42</span>)<span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> read <span class="op">=</span> lock<span class="op">.</span>read()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> other <span class="op">=</span> lock<span class="op">.</span>try_read()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{} {}&quot;</span><span class="op">,</span> <span class="op">*</span>other<span class="op">,</span> lock<span class="op">.</span>try_write()<span class="op">.</span>is_err())<span class="op">;</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    drop((read<span class="op">,</span> other))<span class="op">;</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span>lock<span class="op">.</span>write()<span class="op">.</span>unwrap() <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="pp">assert_eq!</span>(<span class="op">*</span>lock<span class="op">.</span>read()<span class="op">.</span>unwrap()<span class="op">,</span> <span class="dv">43</span>)<span class="op">;</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</section>
+<section id="waiting-for-a-condition" class="level2">
+<h2>Waiting for a condition</h2>
+<ul>
+<li>We check the shared state while we hold the mutex</li>
+<li><code>wait_while</code> releases the mutex as part of waiting. We
+hold the mutex again before we check the state</li>
+<li>We check the state before waiting and after every wakeup. A
+notification can arrive early, and a thread can wake without one</li>
+</ul>
+</section>
+<section id="condvar" class="level2" data-preview="true">
+<h2 data-preview="true">A readiness flag</h2>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span><span class="op">{</span>Condvar<span class="op">,</span> Mutex<span class="op">},</span> thread<span class="op">};</span></span>
 <span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> count <span class="op">=</span> <span class="pp">Arc::</span>new(<span class="pp">Mutex::</span>new(<span class="dv">0</span>))<span class="op">;</span></span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> workers<span class="op">:</span> <span class="dt">Vec</span><span class="op">&lt;</span>_<span class="op">&gt;</span> <span class="op">=</span> (<span class="dv">0</span><span class="op">..</span><span class="dv">2</span>)<span class="op">.</span>map(<span class="op">|</span>_<span class="op">|</span> <span class="op">{</span></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> count <span class="op">=</span> <span class="pp">Arc::</span>clone(<span class="op">&amp;</span>count)<span class="op">;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>        <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>            <span class="op">*</span>count<span class="op">.</span>lock()<span class="op">.</span>unwrap() <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span>)</span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">.</span>collect()<span class="op">;</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> worker <span class="kw">in</span> workers <span class="op">{</span> worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span> <span class="op">}</span></span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> <span class="op">*</span>count<span class="op">.</span>lock()<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (ready<span class="op">,</span> cv) <span class="op">=</span> (<span class="pp">Mutex::</span>new(<span class="cn">false</span>)<span class="op">,</span> <span class="pp">Condvar::</span>new())<span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">thread::</span>scope(<span class="op">|</span>s<span class="op">|</span> <span class="op">{</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        s<span class="op">.</span>spawn(<span class="op">||</span> <span class="op">{</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>            <span class="op">*</span>ready<span class="op">.</span>lock()<span class="op">.</span>unwrap() <span class="op">=</span> <span class="cn">true</span><span class="op">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>            cv<span class="op">.</span>notify_one()<span class="op">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> guard <span class="op">=</span> ready<span class="op">.</span>lock()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        <span class="pp">assert!</span>(<span class="op">*</span>cv<span class="op">.</span>wait_while(guard<span class="op">,</span> <span class="op">|</span>r<span class="op">|</span> <span class="op">!*</span>r)<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
 <span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-</section>
-<section id="lock-guards" class="level2">
-<h2>Lock guards</h2>
-<div class="sourceCode" id="cb12" data-output="1"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::sync::</span>Mutex<span class="op">;</span></span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> count <span class="op">=</span> <span class="pp">Mutex::</span>new(<span class="dv">0</span>)<span class="op">;</span></span>
-<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> snapshot <span class="op">=</span> <span class="op">{</span></span>
-<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> <span class="kw">mut</span> guard <span class="op">=</span> count<span class="op">.</span>lock()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>guard <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">*</span>guard</span>
-<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">};</span></span>
-<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{snapshot}&quot;</span>)<span class="op">;</span></span>
-<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-</section>
-<section id="critical-sections" class="level2">
-<h2>Critical sections</h2>
-<ul>
-<li>We get a <code>MutexGuard</code> after taking the lock. The lock is
-released when the guard is dropped</li>
-<li>A critical section is the code that runs while we hold a lock</li>
-<li>Operations that must be indivisible belong in the same critical
-section. A check under one lock acquisition and an update under another
-can race</li>
-<li>We can copy out what we need and release the lock before slow work
-such as I/O</li>
-</ul>
-</section>
-<section id="data-races-and-logic-races" class="level2">
-<h2>Data races and logic races</h2>
-<ul>
-<li>A data race occurs if two threads access the same memory without
-synchronization, at least one access is a write and at least one is
-non-atomic</li>
-<li>Safe Rust rules out data races. We can still write logic that gives
-the wrong answer for some schedules</li>
-</ul>
-</section>
-<section id="a-check-followed-by-an-update" class="level2">
-<h2>A check followed by an update</h2>
-<ul>
-<li>The balance is 10. Two threads each want to withdraw 8</li>
-<li>Both threads see 10 if they check the balance before either updates
-it. If they each subtract 8, the balance becomes −6</li>
-<li>With a lock around each access, there is no data race. To fix the
-logic race, we hold the lock across both the check and the update</li>
-</ul>
-</section>
-<section id="deadlock" class="level2" data-preview="true">
-<h2 data-preview="true">Deadlock and lock order</h2>
-<pre class="text"><code>Thread A                    Thread B
-takes left                  takes right
-waits for right             waits for left</code></pre>
-<ul>
-<li>Neither thread can continue because each waits for a lock held by
-the other</li>
-<li>If both threads always acquire <code>left</code> before
-<code>right</code>, this cycle is impossible</li>
-<li>We can also release a lock before <code>join</code> if the worker
-needs that lock to finish</li>
-</ul>
 </section>
 <section id="channels" class="level2">
 <h2>Channels</h2>
@@ -355,35 +272,35 @@ has been dropped, we get the unsent value back in
 </ul>
 </section>
 <section id="owned-message" class="level2" data-preview="true">
-<h2 data-preview="true">An owned message</h2>
-<div class="sourceCode" id="cb14" data-output="rust"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
-<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
-<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
-<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span>send(word)<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> rx<span class="op">.</span>recv()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>    worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{word}&quot;</span>)<span class="op">;</span></span>
-<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-preview="true">Messages</h2>
+<div class="sourceCode" id="cb12" data-output="rust"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> word <span class="op">=</span> <span class="pp">String::</span>from(<span class="st">&quot;rust&quot;</span>)<span class="op">;</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>        tx<span class="op">.</span>send(word)<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> word <span class="op">=</span> rx<span class="op">.</span>recv()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>    worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{word}&quot;</span>)<span class="op">;</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 </section>
 <section id="channel-shutdown" class="level2" data-preview="true">
 <h2 data-preview="true">Disconnection and shutdown</h2>
-<div class="sourceCode" id="cb15" data-output="6"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> producer <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> n <span class="kw">in</span> <span class="dv">1</span><span class="op">..=</span><span class="dv">3</span> <span class="op">{</span> tx<span class="op">.</span>send(n)<span class="op">.</span>unwrap()<span class="op">;</span> <span class="op">}</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> total<span class="op">:</span> <span class="dt">i32</span> <span class="op">=</span> rx<span class="op">.</span>into_iter()<span class="op">.</span>sum()<span class="op">;</span></span>
-<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>    producer<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{total}&quot;</span>)<span class="op">;</span></span>
-<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb13" data-output="6"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> producer <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> <span class="op">{</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> n <span class="kw">in</span> <span class="dv">1</span><span class="op">..=</span><span class="dv">3</span> <span class="op">{</span> tx<span class="op">.</span>send(n)<span class="op">.</span>unwrap()<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> total<span class="op">:</span> <span class="dt">i32</span> <span class="op">=</span> rx<span class="op">.</span>into_iter()<span class="op">.</span>sum()<span class="op">;</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>    producer<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{total}&quot;</span>)<span class="op">;</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 </section>
 <section id="the-end-of-a-channel" class="level2">
 <h2>The end of a channel</h2>
@@ -391,23 +308,22 @@ class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"
 <li><code>recv</code> waits if the queue is empty and a sender still
 exists</li>
 <li>We receive any buffered values first. Once all senders are dropped
-and the queue is empty, <code>recv</code> returns <code>Err</code> and
-iteration ends</li>
+and the queue is empty, <code>recv</code> returns <code>Err</code></li>
 </ul>
 </section>
 <section id="sender-lifetime" class="level2">
 <h2>Sender lifetime</h2>
-<div class="sourceCode" id="cb16" data-output="[42]"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
-<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> copy <span class="op">=</span> tx<span class="op">.</span>clone()<span class="op">;</span></span>
-<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> copy<span class="op">.</span>send(<span class="dv">42</span>)<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    drop(tx)<span class="op">;</span></span>
-<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> values<span class="op">:</span> <span class="dt">Vec</span><span class="op">&lt;</span>_<span class="op">&gt;</span> <span class="op">=</span> rx<span class="op">.</span>into_iter()<span class="op">.</span>collect()<span class="op">;</span></span>
-<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
-<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{values:?}&quot;</span>)<span class="op">;</span></span>
-<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb14" data-output="[42]"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> copy <span class="op">=</span> tx<span class="op">.</span>clone()<span class="op">;</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> worker <span class="op">=</span> <span class="pp">thread::</span>spawn(<span class="kw">move</span> <span class="op">||</span> copy<span class="op">.</span>send(<span class="dv">42</span>)<span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    drop(tx)<span class="op">;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> values<span class="op">:</span> <span class="dt">Vec</span><span class="op">&lt;</span>_<span class="op">&gt;</span> <span class="op">=</span> rx<span class="op">.</span>into_iter()<span class="op">.</span>collect()<span class="op">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    worker<span class="op">.</span>join()<span class="op">.</span>unwrap()<span class="op">;</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{values:?}&quot;</span>)<span class="op">;</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 </section>
 <section id="a-sender-left-in-main" class="level2">
 <h2>A sender left in <code>main</code></h2>
@@ -429,43 +345,72 @@ producer can use up memory</li>
 take the value</li>
 </ul>
 </section>
-<section id="receive-and-join-order" class="level2">
-<h2>Receive and join order</h2>
-<pre class="text"><code>Main thread                 Worker
-calls join                  calls send
-waits for worker            waits for receive</code></pre>
+<section id="blocking-and-suspension" class="level2">
+<h2>Blocking and suspension</h2>
 <ul>
-<li>Here the channel has no buffer. The main thread would have to
-receive before it could join the worker</li>
-<li>A bounded channel with a full queue can cause the same cycle</li>
+<li>If we call <code>recv</code> on an empty standard channel with live
+senders, the calling thread blocks</li>
+<li>If an async task suspends while waiting for I/O, the executor can
+run another task on the same thread</li>
+<li>A blocking call inside an async task still blocks the executor
+thread that runs it</li>
 </ul>
 </section>
-<section id="input-order-and-arrival-order" class="level2">
-<h2>Input order and arrival order</h2>
+<section id="futures-from-async-fn" class="level2">
+<h2>Futures from <code>async fn</code></h2>
+<div class="sourceCode" id="cb15" data-output="future created"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> work() <span class="op">{</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;work started&quot;</span>)<span class="op">;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> future <span class="op">=</span> work()<span class="op">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;future created&quot;</span>)<span class="op">;</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>    drop(future)<span class="op">;</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We receive messages from one producer in the order that it sent
-them</li>
-<li>With several producers, the order between producers depends on how
-the threads run</li>
-<li>We can send <code>(index, result)</code> and collect the pairs into
-a <code>BTreeMap</code>. We then read the results in key order</li>
+<li>Calling <code>work()</code> creates a future. We do not run the
+function body until we poll the future</li>
 </ul>
 </section>
-<section id="ordered-results" class="level2" data-preview="true">
-<h2 data-preview="true">Results in input order</h2>
-<div class="sourceCode" id="cb18" data-output="{0: 9, 1: 1, 2: 4}"><pre
-class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">collections::</span>BTreeMap<span class="op">,</span> <span class="pp">sync::</span>mpsc<span class="op">,</span> thread<span class="op">};</span></span>
-<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
-<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">mpsc::</span>channel()<span class="op">;</span></span>
-<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="pp">thread::</span>scope(<span class="kw">move</span> <span class="op">|</span>s<span class="op">|</span> <span class="op">{</span></span>
-<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> (i<span class="op">,</span> n) <span class="kw">in</span> [<span class="dv">3</span><span class="op">,</span> <span class="dv">1</span><span class="op">,</span> <span class="dv">2</span>]<span class="op">.</span>into_iter()<span class="op">.</span>enumerate() <span class="op">{</span></span>
-<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>            <span class="kw">let</span> tx <span class="op">=</span> tx<span class="op">.</span>clone()<span class="op">;</span></span>
-<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>            s<span class="op">.</span>spawn(<span class="kw">move</span> <span class="op">||</span> tx<span class="op">.</span>send((i<span class="op">,</span> n <span class="op">*</span> n))<span class="op">.</span>unwrap())<span class="op">;</span></span>
-<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
-<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span>)<span class="op">;</span></span>
-<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{:?}&quot;</span><span class="op">,</span> <span class="pp">BTreeMap::</span>from_iter(rx))<span class="op">;</span></span>
-<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
-<!-- We use an unbounded channel so the workers can send before main receives. -->
+<section id="polling-and-wakeups" class="level2">
+<h2>Polling and wakeups</h2>
+<ul>
+<li>We poll a future by calling <code>Future::poll</code>. We get
+<code>Poll::Ready(value)</code> when the result is available</li>
+<li>If we get <code>Poll::Pending</code>, we need a wakeup so the
+executor knows to poll again</li>
+<li>The future can register the <code>Waker</code> from the poll context
+with the operation it is waiting for</li>
+</ul>
+</section>
+<section id="suspension-at-.await" class="level2">
+<h2>Suspension at <code>.await</code></h2>
+<ul>
+<li>At <code>.await</code>, we poll the future we are waiting for. If it
+is ready, we continue with the result</li>
+<li>If it is pending, the surrounding future suspends at that point and
+returns <code>Pending</code></li>
+<li>We keep the locals that we need after <code>.await</code> in the
+future so we can resume from that point</li>
+</ul>
+</section>
+<section id="async-poll" class="level2" data-preview="true">
+<h2 data-preview="true">Ready and pending futures</h2>
+<div class="sourceCode" id="cb16" data-output="Ready(42) Pending"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::future::</span><span class="op">{</span><span class="bu">Future</span><span class="op">,</span> pending<span class="op">,</span> ready<span class="op">};</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">std::</span><span class="op">{</span><span class="pp">pin::</span>pin<span class="op">,</span> <span class="pp">task::</span><span class="op">{</span>Context<span class="op">,</span> Waker<span class="op">}};</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> done <span class="op">=</span> <span class="pp">pin!</span>(<span class="kw">async</span> <span class="op">{</span> ready(<span class="dv">6</span>)<span class="op">.</span><span class="kw">await</span> <span class="op">*</span> <span class="dv">7</span> <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> waiting <span class="op">=</span> <span class="pp">pin!</span>(<span class="kw">async</span> <span class="op">{</span> <span class="pp">pending::</span><span class="op">&lt;</span><span class="dt">i32</span><span class="op">&gt;</span>()<span class="op">.</span><span class="kw">await</span> <span class="op">}</span>)<span class="op">;</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> <span class="kw">mut</span> cx <span class="op">=</span> <span class="pp">Context::</span>from_waker(<span class="pp">Waker::</span>noop())<span class="op">;</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="pp">print!</span>(<span class="st">&quot;{:?} &quot;</span><span class="op">,</span> done<span class="op">.</span>as_mut()<span class="op">.</span>poll(<span class="op">&amp;</span><span class="kw">mut</span> cx))<span class="op">;</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{:?}&quot;</span><span class="op">,</span> waiting<span class="op">.</span>as_mut()<span class="op">.</span>poll(<span class="op">&amp;</span><span class="kw">mut</span> cx))<span class="op">;</span></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<ul>
+<li>We poll both futures once by hand. <code>pending()</code> is a test
+future that always returns <code>Pending</code></li>
+</ul>
 </section>
 </section>
   </main>

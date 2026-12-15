@@ -59,7 +59,7 @@
          :lab-dir "archive/work-in-progress/materials/2026/basic/lab-05-concurrency-foundations"
          :hw-a "homeworks/2026/introductory/pair-05-concurrency/hw-a-executable/README.md"
          :hw-b "homeworks/2026/introductory/pair-05-concurrency/hw-b-library/README.md"
-         :summary "Threads, channels, mutexes, and deterministic output in parallel workloads."
+         :summary "Threads, shared ownership, locks, channels, and futures."
          :snippet "let (tx, rx) = std::sync::mpsc::channel();\ntx.send(10).unwrap();\nprintln!(\"{}\", rx.recv().unwrap());")
    (list :id "L6"
          :topic "Async foundations with Tokio"
