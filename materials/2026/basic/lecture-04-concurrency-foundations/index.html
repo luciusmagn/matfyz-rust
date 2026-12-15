@@ -345,42 +345,94 @@ producer can use up memory</li>
 take the value</li>
 </ul>
 </section>
+<section id="waiting-for-a-result" class="level2" data-preview="true">
+<h2 data-preview="true">Waiting for a result</h2>
+<ul>
+<li>When we start an operation, we may have to wait for the result</li>
+<li>Any work that needs the result has to wait too</li>
+<li>We can do work that does not need the result during that wait</li>
+</ul>
+</section>
+<section id="blocking" class="level2">
+<h2>Blocking</h2>
+<ul>
+<li>If a call blocks, we cannot use that thread to do other work until
+the call returns</li>
+<li>We can do other work on a different thread while the call
+blocks</li>
+</ul>
+</section>
 <section id="asynchronous-programming" class="level2"
 data-preview="true">
 <h2 data-preview="true">Asynchronous programming</h2>
 <ul>
-<li>When a task has to wait, we can pause it and do other work on the
-same thread</li>
-<li>Request A sends a database query. While it waits for the reply, we
-can start handling request B</li>
-<li>When the reply arrives, we can pick up request A where we left
-off</li>
+<li>In asynchronous programming, we can wait for an operation without
+blocking the thread</li>
+<li>We can use the same thread for other work while we wait for the
+result</li>
 </ul>
 </section>
-<section id="blocking-and-suspension" class="level2">
-<h2>Blocking and suspension</h2>
+<section id="work-on-one-thread" class="level2" data-preview="true">
+<h2 data-preview="true">Work on one thread</h2>
+<pre><code>A: operation in progress
+B: work that does not need the result of A
+
+                While A is pending    After A finishes
+
+Blocking wait   Wait                  Use result, then run B
+Async wait      Run B                 Use result</code></pre>
+</section>
+<section id="tasks-and-suspension" class="level2" data-preview="true">
+<h2 data-preview="true">Tasks and suspension</h2>
 <ul>
-<li>If we call <code>recv</code> on an empty standard channel with live
-senders, the calling thread blocks</li>
-<li>When an async task suspends, another task can use that thread</li>
-<li>A blocking call still blocks the thread even if we make it from an
+<li>We divide the work into tasks. We use an async runtime to run
+them</li>
+<li>If a task cannot continue without a result, we can suspend that task
+and run another one on the same thread</li>
+<li>Once the result is ready, we can resume the suspended task from the
+same point</li>
+<li>Several tasks can be in progress even if we only run one at a
+time</li>
+</ul>
+</section>
+<section id="futures-in-rust" class="level2">
+<h2>Futures in Rust</h2>
+<ul>
+<li>A future is a value that represents work that can produce a result
+later</li>
+<li>When we call an <code>async fn</code>, we get a future. We do not
+run the body of the function at the time of the call</li>
+<li>We can await the future to run the work and get the result</li>
+</ul>
+</section>
+<section id="waiting-for-a-future" class="level2" data-preview="true">
+<h2 data-preview="true">Waiting for a future</h2>
+<ul>
+<li>We use <code>.await</code> to get the result of a future</li>
+<li>If the result is ready, we use it immediately</li>
+<li>If we have to wait, the current task suspends. We continue past
+<code>.await</code> when the result is ready</li>
+<li>We can still block the thread if we call a blocking function from an
 async task</li>
 </ul>
 </section>
 <section id="async-await" class="level2" data-preview="true">
 <h2 data-preview="true"><code>async fn</code> and
 <code>.await</code></h2>
-<div class="sourceCode" id="cb14"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> print_name(db<span class="op">:</span> <span class="op">&amp;</span>Database<span class="op">,</span> id<span class="op">:</span> <span class="dt">u64</span>) <span class="op">{</span></span>
-<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> name <span class="op">=</span> db<span class="op">.</span>fetch_name(id)<span class="op">.</span><span class="kw">await</span><span class="op">;</span></span>
-<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{name}&quot;</span>)<span class="op">;</span></span>
-<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode rust"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    n <span class="op">*</span> <span class="dv">2</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double_plus_one(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> doubled <span class="op">=</span> double(n)<span class="op">.</span><span class="kw">await</span><span class="op">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    doubled <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>Here, <code>fetch_name</code> is an async database call</li>
-<li>Calling <code>print_name</code> creates a future without running the
-function body</li>
-<li>At <code>.await</code>, we continue with the result if it’s ready.
-Otherwise the task pauses until it can continue</li>
+<li>We get <code>43</code> when we await
+<code>double_plus_one(21)</code></li>
+<li>When we await <code>double(n)</code>, we get the result without
+suspending</li>
 </ul>
 </section>
 </section>

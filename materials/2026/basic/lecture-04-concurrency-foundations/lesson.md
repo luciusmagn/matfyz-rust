@@ -276,27 +276,66 @@ fn main() {
 - With `sync_channel(n)`, a sender waits if all `n` slots are full. This is backpressure
 - With `sync_channel(0)`, a send waits for a receive to take the value
 
+## Waiting for a result {#waiting-for-a-result data-preview="true"}
+
+- When we start an operation, we may have to wait for the result
+- Any work that needs the result has to wait too
+- We can do work that does not need the result during that wait
+
+## Blocking
+
+- If a call blocks, we cannot use that thread to do other work until the call returns
+- We can do other work on a different thread while the call blocks
+
 ## Asynchronous programming {#asynchronous-programming data-preview="true"}
 
-- When a task has to wait, we can pause it and do other work on the same thread
-- Request A sends a database query. While it waits for the reply, we can start handling request B
-- When the reply arrives, we can pick up request A where we left off
+- In asynchronous programming, we can wait for an operation without blocking the thread
+- We can use the same thread for other work while we wait for the result
 
-## Blocking and suspension
+## Work on one thread {#work-on-one-thread data-preview="true"}
 
-- If we call `recv` on an empty standard channel with live senders, the calling thread blocks
-- When an async task suspends, another task can use that thread
-- A blocking call still blocks the thread even if we make it from an async task
+```
+A: operation in progress
+B: work that does not need the result of A
+
+                While A is pending    After A finishes
+
+Blocking wait   Wait                  Use result, then run B
+Async wait      Run B                 Use result
+```
+
+## Tasks and suspension {#tasks-and-suspension data-preview="true"}
+
+- We divide the work into tasks. We use an async runtime to run them
+- If a task cannot continue without a result, we can suspend that task and run another one on the same thread
+- Once the result is ready, we can resume the suspended task from the same point
+- Several tasks can be in progress even if we only run one at a time
+
+## Futures in Rust
+
+- A future is a value that represents work that can produce a result later
+- When we call an `async fn`, we get a future. We do not run the body of the function at the time of the call
+- We can await the future to run the work and get the result
+
+## Waiting for a future {#waiting-for-a-future data-preview="true"}
+
+- We use `.await` to get the result of a future
+- If the result is ready, we use it immediately
+- If we have to wait, the current task suspends. We continue past `.await` when the result is ready
+- We can still block the thread if we call a blocking function from an async task
 
 ## `async fn` and `.await` {#async-await data-preview="true"}
 
 ```rust
-async fn print_name(db: &Database, id: u64) {
-    let name = db.fetch_name(id).await;
-    println!("{name}");
+async fn double(n: u32) -> u32 {
+    n * 2
+}
+
+async fn double_plus_one(n: u32) -> u32 {
+    let doubled = double(n).await;
+    doubled + 1
 }
 ```
 
-- Here, `fetch_name` is an async database call
-- Calling `print_name` creates a future without running the function body
-- At `.await`, we continue with the result if it's ready. Otherwise the task pauses until it can continue
+- We get `43` when we await `double_plus_one(21)`
+- When we await `double(n)`, we get the result without suspending
