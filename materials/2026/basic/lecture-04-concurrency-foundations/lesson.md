@@ -319,11 +319,26 @@ fn main() {
 - Futures from `async fn` are lazy. Calling `say()` does not run the body.
 - We drop the future without running it, so we only see `done`.
 
+## `block_on` {#block-on data-preview="true"}
+
+```{.rust .runnable data-crate="futures@0.3.34" data-output-lines="body|done"}
+use futures::executor::block_on;
+
+async fn say() { println!("body"); }
+
+fn main() {
+    let f = say();
+    block_on(f);
+    println!("done");
+}
+```
+
+- `block_on(f)` runs the future on this thread and waits for the result.
+
 ## `.await` {#waiting-for-a-result}
 
 - Use `.await` in an `async fn` or an `async` block to get the result of a future.
 - If the result is ready, we continue immediately. Otherwise the computation suspends at `.await` until the result is ready.
-- In the examples, we use `block_on` to run a future to completion on the current thread. The call blocks until we have the result.
 
 ## Awaiting a future {#async-await data-preview="true"}
 
