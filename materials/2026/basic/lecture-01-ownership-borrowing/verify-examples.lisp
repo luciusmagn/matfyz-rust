@@ -25,18 +25,39 @@
                         :ignore-error-status t)
     (values status output diagnostic)))
 
+(defun write-cargo-manifest (directory crate)
+  (destructuring-bind (name &optional version &rest extra) (uiop:split-string crate :separator '(#\@))
+    (unless (and version (not extra) (plusp (length name)) (plusp (length version))
+                 (every (lambda (c) (or (alphanumericp c) (find c "-_"))) name)
+                 (every (lambda (c) (or (digit-char-p c) (char= c #\.))) version))
+      (fail "Expected data-crate in the form name@version, got ~S." crate))
+    (with-open-file (stream (merge-pathnames "Cargo.toml" directory) :direction :output)
+      (format stream "[package]~%name = \"example\"~%version = \"0.0.0\"~%edition = \"2021\"~%~%")
+      (format stream "[[bin]]~%name = \"example\"~%path = \"main.rs\"~%~%")
+      (format stream "[dependencies]~%~A = \"=~A\"~%" name version))))
+
+(defun expected-output (opening)
+  (let ((lines (attribute opening "data-output-lines")))
+    (if lines
+        (format nil "~{~A~^~%~}" (uiop:split-string lines :separator '(#\|)))
+        (attribute opening "data-output"))))
+
 (defun verify-example (opening code number line-number lesson heading toolchain root)
   (let* ((directory (merge-pathnames (format nil "example-~D/" number) root))
          (source (merge-pathnames "main.rs" directory))
-         (binary (merge-pathnames "example" directory))
+         (crate (attribute opening "data-crate"))
+         (binary (merge-pathnames (if crate "target/debug/example" "example") directory))
          (expected-error (attribute opening "data-error"))
-         (expected-output (attribute opening "data-output")))
+         (expected-output (expected-output opening)))
     (ensure-directories-exist source)
     (with-open-file (stream source :direction :output :if-exists :supersede)
       (write-string code stream))
+    (when crate (write-cargo-manifest directory crate))
     (multiple-value-bind (status output diagnostic)
-        (command (list "rustup" "run" toolchain "rustc" "--edition=2021"
-                       "--crate-name" "example" "main.rs" "-o" "example")
+        (command (append (list "rustup" "run" toolchain)
+                         (if crate
+                             '("cargo" "build" "--target-dir" "target")
+                             '("rustc" "--edition=2021" "--crate-name" "example" "main.rs" "-o" "example")))
                  directory)
       (if expected-error
           (unless (and (not (zerop status)) (search expected-error diagnostic))

@@ -276,66 +276,97 @@ fn main() {
 - With `sync_channel(n)`, a sender waits if all `n` slots are full. This is backpressure
 - With `sync_channel(0)`, a send waits for a receive to take the value
 
-## Waiting for a result {#waiting-for-a-result data-preview="true"}
+## Why async? {#asynchronous-programming data-preview="true"}
 
-- When we start an operation, we may have to wait for the result
-- Any work that needs the result has to wait too
-- We can do work that does not need the result during that wait
+- If we block while waiting for a result, we cannot do other work on that thread.
+- If we suspend the task instead, we can run another task on the same thread during the wait.
+- Once the result is available, we can resume the suspended task.
 
-## Blocking
+## Futures
 
-- If a call blocks, we cannot use that thread to do other work until the call returns
-- We can do other work on a different thread while the call blocks
+- A future is a value that represents a computation. The computation can be pending or complete with a result.
+- In Rust, the type of a future implements the `Future` trait. `Future::Output` is the type of the result.
+- When we call an `async fn`, we get a future. The type after `->` is the type we get from awaiting it.
 
-## Asynchronous programming {#asynchronous-programming data-preview="true"}
+## `fn` and `async fn` {#async-function data-preview="true"}
 
-- In asynchronous programming, we can wait for an operation without blocking the thread
-- We can use the same thread for other work while we wait for the result
+```{.rust .runnable data-output="42"}
+fn plain() -> u32 { 42 }
+async fn later() -> u32 { 42 }
 
-## Work on one thread {#work-on-one-thread data-preview="true"}
-
-```
-A: operation in progress
-B: work that does not need the result of A
-
-                While A is pending    After A finishes
-
-Blocking wait   Wait                  Use result, then run B
-Async wait      Run B                 Use result
-```
-
-## Tasks and suspension {#tasks-and-suspension data-preview="true"}
-
-- We divide the work into tasks. We use an async runtime to run them
-- If a task cannot continue without a result, we can suspend that task and run another one on the same thread
-- Once the result is ready, we can resume the suspended task from the same point
-- Several tasks can be in progress even if we only run one at a time
-
-## Futures in Rust
-
-- A future is a value that represents work that can produce a result later
-- When we call an `async fn`, we get a future. We do not run the body of the function at the time of the call
-- We can await the future to run the work and get the result
-
-## Waiting for a future {#waiting-for-a-future data-preview="true"}
-
-- We use `.await` to get the result of a future
-- If the result is ready, we use it immediately
-- If we have to wait, the current task suspends. We continue past `.await` when the result is ready
-- We can still block the thread if we call a blocking function from an async task
-
-## `async fn` and `.await` {#async-await data-preview="true"}
-
-```rust
-async fn double(n: u32) -> u32 {
-    n * 2
+fn main() {
+    let n: u32 = plain();
+    let f = later();
+    println!("{n}");
+    drop(f);
 }
+```
+
+- `n` is a `u32`. `f` implements `Future<Output = u32>`.
+
+## Lazy futures {#lazy-futures data-preview="true"}
+
+```{.rust .runnable data-output="done"}
+async fn say() { println!("body"); }
+
+fn main() {
+    let f = say();
+    drop(f);
+    println!("done");
+}
+```
+
+- Futures from `async fn` are lazy. Calling `say()` does not run the body.
+- We drop the future without running it, so we only see `done`.
+
+## `.await` {#waiting-for-a-result}
+
+- Use `.await` in an `async fn` or an `async` block to get the result of a future.
+- If the result is ready, we continue immediately. Otherwise the computation suspends at `.await` until the result is ready.
+- In the examples, we use `block_on` to run a future to completion on the current thread. The call blocks until we have the result.
+
+## Awaiting a future {#async-await data-preview="true"}
+
+```{.rust .runnable data-crate="futures@0.3.34" data-output="43"}
+use futures::executor::block_on;
+
+async fn double(n: u32) -> u32 { n * 2 }
 
 async fn double_plus_one(n: u32) -> u32 {
-    let doubled = double(n).await;
-    doubled + 1
+    double(n).await + 1
+}
+
+fn main() {
+    println!("{}", block_on(double_plus_one(21))); // 43
 }
 ```
 
-- We get `43` when we await `double_plus_one(21)`
-- When we await `double(n)`, we get the result without suspending
+## Running two futures {#work-on-one-thread}
+
+- With `oneshot::channel()` we can send a single value. We receive it by awaiting `rx`.
+- An `async { ... }` block produces a future, like a call to an `async fn`.
+- With `block_on(join(a, b))` we run both futures concurrently on one thread and wait for both results.
+
+## Suspension {#tasks-and-suspension data-preview="true"}
+
+```{.rust .runnable data-crate="futures@0.3.34" data-output-lines="A waits|B sends|A: 42"}
+use futures::{channel::oneshot, executor::block_on, future::join};
+
+fn main() {
+    let (tx, rx) = oneshot::channel();
+    let a = async {
+        let n = 20;
+        println!("A waits");
+        println!("A: {}", n + rx.await.unwrap());
+    };
+    let b = async { println!("B sends"); tx.send(22).unwrap() };
+    block_on(join(a, b));
+}
+```
+
+## Stackless coroutines {#stackless-coroutines data-preview="true"}
+
+- A coroutine can suspend and later resume from the point where it stopped.
+- `a` suspends at `rx.await`. `b` sends `22`, then `a` resumes and uses `n` to print `A: 42`.
+- The suspension point and the local `n` are stored in the future for `a`. There is no separate call stack for `a`.
+- Rust compiles `async` code to stackless coroutines. Other types can implement `Future` without being coroutines.

@@ -345,94 +345,131 @@ producer can use up memory</li>
 take the value</li>
 </ul>
 </section>
-<section id="waiting-for-a-result" class="level2" data-preview="true">
-<h2 data-preview="true">Waiting for a result</h2>
-<ul>
-<li>When we start an operation, we may have to wait for the result</li>
-<li>Any work that needs the result has to wait too</li>
-<li>We can do work that does not need the result during that wait</li>
-</ul>
-</section>
-<section id="blocking" class="level2">
-<h2>Blocking</h2>
-<ul>
-<li>If a call blocks, we cannot use that thread to do other work until
-the call returns</li>
-<li>We can do other work on a different thread while the call
-blocks</li>
-</ul>
-</section>
 <section id="asynchronous-programming" class="level2"
 data-preview="true">
-<h2 data-preview="true">Asynchronous programming</h2>
+<h2 data-preview="true">Why async?</h2>
 <ul>
-<li>In asynchronous programming, we can wait for an operation without
-blocking the thread</li>
-<li>We can use the same thread for other work while we wait for the
-result</li>
+<li>If we block while waiting for a result, we cannot do other work on
+that thread.</li>
+<li>If we suspend the task instead, we can run another task on the same
+thread during the wait.</li>
+<li>Once the result is available, we can resume the suspended task.</li>
 </ul>
 </section>
-<section id="work-on-one-thread" class="level2" data-preview="true">
-<h2 data-preview="true">Work on one thread</h2>
-<pre><code>A: operation in progress
-B: work that does not need the result of A
-
-                While A is pending    After A finishes
-
-Blocking wait   Wait                  Use result, then run B
-Async wait      Run B                 Use result</code></pre>
-</section>
-<section id="tasks-and-suspension" class="level2" data-preview="true">
-<h2 data-preview="true">Tasks and suspension</h2>
+<section id="futures" class="level2">
+<h2>Futures</h2>
 <ul>
-<li>We divide the work into tasks. We use an async runtime to run
-them</li>
-<li>If a task cannot continue without a result, we can suspend that task
-and run another one on the same thread</li>
-<li>Once the result is ready, we can resume the suspended task from the
-same point</li>
-<li>Several tasks can be in progress even if we only run one at a
-time</li>
+<li>A future is a value that represents a computation. The computation
+can be pending or complete with a result.</li>
+<li>In Rust, the type of a future implements the <code>Future</code>
+trait. <code>Future::Output</code> is the type of the result.</li>
+<li>When we call an <code>async fn</code>, we get a future. The type
+after <code>-&gt;</code> is the type we get from awaiting it.</li>
 </ul>
 </section>
-<section id="futures-in-rust" class="level2">
-<h2>Futures in Rust</h2>
+<section id="async-function" class="level2" data-preview="true">
+<h2 data-preview="true"><code>fn</code> and <code>async fn</code></h2>
+<div class="sourceCode" id="cb14" data-output="42"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> plain() <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span> <span class="dv">42</span> <span class="op">}</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> later() <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span> <span class="dv">42</span> <span class="op">}</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> n<span class="op">:</span> <span class="dt">u32</span> <span class="op">=</span> plain()<span class="op">;</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> f <span class="op">=</span> later()<span class="op">;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{n}&quot;</span>)<span class="op">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>    drop(f)<span class="op">;</span></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>A future is a value that represents work that can produce a result
-later</li>
-<li>When we call an <code>async fn</code>, we get a future. We do not
-run the body of the function at the time of the call</li>
-<li>We can await the future to run the work and get the result</li>
+<li><code>n</code> is a <code>u32</code>. <code>f</code> implements
+<code>Future&lt;Output = u32&gt;</code>.</li>
 </ul>
 </section>
-<section id="waiting-for-a-future" class="level2" data-preview="true">
-<h2 data-preview="true">Waiting for a future</h2>
+<section id="lazy-futures" class="level2" data-preview="true">
+<h2 data-preview="true">Lazy futures</h2>
+<div class="sourceCode" id="cb15" data-output="done"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> say() <span class="op">{</span> <span class="pp">println!</span>(<span class="st">&quot;body&quot;</span>)<span class="op">;</span> <span class="op">}</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> f <span class="op">=</span> say()<span class="op">;</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>    drop(f)<span class="op">;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;done&quot;</span>)<span class="op">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
 <ul>
-<li>We use <code>.await</code> to get the result of a future</li>
-<li>If the result is ready, we use it immediately</li>
-<li>If we have to wait, the current task suspends. We continue past
-<code>.await</code> when the result is ready</li>
-<li>We can still block the thread if we call a blocking function from an
-async task</li>
+<li>Futures from <code>async fn</code> are lazy. Calling
+<code>say()</code> does not run the body.</li>
+<li>We drop the future without running it, so we only see
+<code>done</code>.</li>
+</ul>
+</section>
+<section id="waiting-for-a-result" class="level2">
+<h2><code>.await</code></h2>
+<ul>
+<li>Use <code>.await</code> in an <code>async fn</code> or an
+<code>async</code> block to get the result of a future.</li>
+<li>If the result is ready, we continue immediately. Otherwise the
+computation suspends at <code>.await</code> until the result is
+ready.</li>
+<li>In the examples, we use <code>block_on</code> to run a future to
+completion on the current thread. The call blocks until we have the
+result.</li>
 </ul>
 </section>
 <section id="async-await" class="level2" data-preview="true">
-<h2 data-preview="true"><code>async fn</code> and
-<code>.await</code></h2>
-<div class="sourceCode" id="cb15"><pre
-class="sourceCode rust"><code class="sourceCode rust"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
-<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>    n <span class="op">*</span> <span class="dv">2</span></span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
-<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double_plus_one(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
-<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> doubled <span class="op">=</span> double(n)<span class="op">.</span><span class="kw">await</span><span class="op">;</span></span>
-<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>    doubled <span class="op">+</span> <span class="dv">1</span></span>
-<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 data-preview="true">Awaiting a future</h2>
+<div class="sourceCode" id="cb16" data-crate="futures@0.3.34"
+data-output="43"><pre class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">futures::executor::</span>block_on<span class="op">;</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span> n <span class="op">*</span> <span class="dv">2</span> <span class="op">}</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="kw">async</span> <span class="kw">fn</span> double_plus_one(n<span class="op">:</span> <span class="dt">u32</span>) <span class="op">-&gt;</span> <span class="dt">u32</span> <span class="op">{</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    double(n)<span class="op">.</span><span class="kw">await</span> <span class="op">+</span> <span class="dv">1</span></span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    <span class="pp">println!</span>(<span class="st">&quot;{}&quot;</span><span class="op">,</span> block_on(double_plus_one(<span class="dv">21</span>)))<span class="op">;</span> <span class="co">// 43</span></span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</section>
+<section id="work-on-one-thread" class="level2">
+<h2>Running two futures</h2>
 <ul>
-<li>We get <code>43</code> when we await
-<code>double_plus_one(21)</code></li>
-<li>When we await <code>double(n)</code>, we get the result without
-suspending</li>
+<li>With <code>oneshot::channel()</code> we can send a single value. We
+receive it by awaiting <code>rx</code>.</li>
+<li>An <code>async { ... }</code> block produces a future, like a call
+to an <code>async fn</code>.</li>
+<li>With <code>block_on(join(a, b))</code> we run both futures
+concurrently on one thread and wait for both results.</li>
+</ul>
+</section>
+<section id="tasks-and-suspension" class="level2" data-preview="true">
+<h2 data-preview="true">Suspension</h2>
+<div class="sourceCode" id="cb17" data-crate="futures@0.3.34"
+data-output-lines="A waits|B sends|A: 42"><pre
+class="sourceCode rust runnable"><code class="sourceCode rust"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="pp">futures::</span><span class="op">{</span><span class="pp">channel::</span>oneshot<span class="op">,</span> <span class="pp">executor::</span>block_on<span class="op">,</span> <span class="pp">future::</span>join<span class="op">};</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="kw">fn</span> main() <span class="op">{</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> (tx<span class="op">,</span> rx) <span class="op">=</span> <span class="pp">oneshot::</span>channel()<span class="op">;</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> a <span class="op">=</span> <span class="kw">async</span> <span class="op">{</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>        <span class="kw">let</span> n <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>        <span class="pp">println!</span>(<span class="st">&quot;A waits&quot;</span>)<span class="op">;</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>        <span class="pp">println!</span>(<span class="st">&quot;A: {}&quot;</span><span class="op">,</span> n <span class="op">+</span> rx<span class="op">.</span><span class="kw">await</span><span class="op">.</span>unwrap())<span class="op">;</span></span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    <span class="op">};</span></span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">let</span> b <span class="op">=</span> <span class="kw">async</span> <span class="op">{</span> <span class="pp">println!</span>(<span class="st">&quot;B sends&quot;</span>)<span class="op">;</span> tx<span class="op">.</span>send(<span class="dv">22</span>)<span class="op">.</span>unwrap() <span class="op">};</span></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    block_on(join(a<span class="op">,</span> b))<span class="op">;</span></span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</section>
+<section id="stackless-coroutines" class="level2" data-preview="true">
+<h2 data-preview="true">Stackless coroutines</h2>
+<ul>
+<li>A coroutine can suspend and later resume from the point where it
+stopped.</li>
+<li><code>a</code> suspends at <code>rx.await</code>. <code>b</code>
+sends <code>22</code>, then <code>a</code> resumes and uses
+<code>n</code> to print <code>A: 42</code>.</li>
+<li>The suspension point and the local <code>n</code> are stored in the
+future for <code>a</code>. There is no separate call stack for
+<code>a</code>.</li>
+<li>Rust compiles <code>async</code> code to stackless coroutines. Other
+types can implement <code>Future</code> without being coroutines.</li>
 </ul>
 </section>
 </section>

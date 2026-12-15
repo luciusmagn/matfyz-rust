@@ -26,4 +26,6 @@ timeout 30s sbcl --script ../lecture-01-ownership-borrowing/verify-examples.lisp
 node ../introduction/verify-browser.mjs index.html --no-shrink --screenshots
 ```
 
-The first command checks output and expected compiler errors with Rust 1.88.0. The second checks the layout at four viewport sizes, keyboard navigation, Playground links and print layout. Git ignores the preview images.
+The first command checks output and expected compiler errors with Rust 1.88.0. It uses Cargo for the two examples that depend on the `futures` crate. If the crate is already cached, you can set `CARGO_NET_OFFLINE=true`.
+
+The second command checks the layout at four viewport sizes, keyboard navigation, Playground links and print layout. Git ignores the preview images.
